@@ -1,0 +1,66 @@
+name: ModelPulse Auto-Sync & ClickUp Notifier
+
+on:
+  schedule:
+    # Fast new-model check every 20 minutes (skips 00:00 & 12:00 UTC when full sync runs)
+    - cron: "20,40 * * * *"
+    - cron: "0 1-11,13-23 * * *"
+    # Full 12-hour pricing sync across OpenRouter, OpenAI, and Google AI Studio
+    - cron: "0 0,12 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Sync mode (full = prices + new models, models-only = fast new model check)"
+        required: true
+        default: "full"
+        type: choice
+        options:
+          - full
+          - models-only
+
+concurrency:
+  group: modelpulse-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      CLICKUP_API_TOKEN: ${{ secrets.CLICKUP_API_TOKEN }}
+      CLICKUP_TASK_ID: ${{ secrets.CLICKUP_TASK_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Determine sync mode
+        id: resolve_mode
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 0,12 * * *" ]; then
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=models-only" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Playwright Chromium (full pricing sync only)
+        if: steps.resolve_mode.outputs.mode == 'full'
+        run: npx playwright install --with-deps chromium
+
+      - name: Run ModelPulse Sync & ClickUp Commenter
+        run: npx tsx scripts/run-sync.ts --mode=${{ steps.resolve_mode.outputs.mode }}

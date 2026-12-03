@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Model {
+  id               String          @id @default(cuid())
+  slug             String          @unique
+  openrouterId     String?
+  name             String
+  provider         String
+  category         String
+  puchoTier        String?
+  source           String          @default("OPENROUTER")
+  pricingUnit      String          @default("PER_1M_TOKENS")
+  contextLength    Int?
+  modality         String?
+  latestInput      Decimal         @default(0) @db.Decimal(14, 6)
+  latestOutput     Decimal         @default(0) @db.Decimal(14, 6)
+  latestCacheRead  Decimal?        @db.Decimal(14, 6)
+  latestCacheWrite Decimal?        @db.Decimal(14, 6)
+  change24hPct     Decimal         @default(0) @db.Decimal(8, 2)
+  status           String          @default("ACTIVE")
+  isNew            Boolean         @default(true)
+  firstSeenAt      DateTime        @default(now())
+  lastUpdatedAt    DateTime        @updatedAt
+  snapshots        PriceSnapshot[]
+  events           MarketEvent[]
+
+  @@index([openrouterId])
+  @@index([category])
+  @@index([provider])
+  @@index([puchoTier])
+  @@index([isNew])
+}
+
+model PriceSnapshot {
+  id              String   @id @default(cuid())
+  modelId         String
+  model           Model    @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  source          String   @default("OPENROUTER")
+  inputPrice      Decimal  @db.Decimal(14, 6)
+  outputPrice     Decimal  @db.Decimal(14, 6)
+  cacheReadPrice  Decimal? @db.Decimal(14, 6)
+  cacheWritePrice Decimal? @db.Decimal(14, 6)
+  recordedDate    String
+  recordedAt      DateTime @default(now())
+
+  @@unique([modelId, source, recordedDate])
+  @@index([modelId, recordedAt])
+}
+
+model MarketEvent {
+  id              String   @id @default(cuid())
+  modelId         String
+  model           Model    @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  type            String
+  field           String?
+  oldValue        Decimal? @db.Decimal(14, 6)
+  newValue        Decimal? @db.Decimal(14, 6)
+  pctChange       Decimal? @db.Decimal(8, 2)
+  summary         String
+  notifiedClickup Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([type])
+  @@index([notifiedClickup])
+}
+
+model SyncLog {
+  id                String   @id @default(cuid())
+  source            String
+  status            String
+  modelsProcessed   Int      @default(0)
+  newModelsCount    Int      @default(0)
+  priceChangesCount Int      @default(0)
+  errorMessage      String?
+  ranAt             DateTime @default(now())
+
+  @@index([ranAt])
+}
