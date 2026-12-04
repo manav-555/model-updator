@@ -15,7 +15,8 @@ Real-time AI model market terminal that tracks token/media pricing, detects newl
 - **Dual-Cadence Cloud Automation (GitHub Actions):**
   - **Every 20 minutes (`models-only`):** Lightweight check that ingests newly released models within minutes of launch.
   - **Every 12 hours (`full`):** Full pricing sync across OpenRouter, OpenAI, and Google AI Studio with daily snapshot upserts.
-- **Idempotent ClickUp Task Comments:** Groups newly detected `NEW_MODEL`, `PRICE_DROP`, and `PRICE_HIKE` events into a single formatted ClickUp task comment and marks each event (`notifiedClickup = true`) only after ClickUp confirms delivery.
+- **Deprecation & Shutdown Radar:** Tracks official sunset schedules across OpenRouter (`expiration_date`), OpenAI (`deprecations.md`), Anthropic (`model-deprecations.md`), and Google Gemini (`deprecations.md.txt`). Flags retiring models up to 90 days ahead (`DEPRECATING` / `RETIRED`) with countdown badges, replacement recommendations, source links, and tiered ClickUp alerts (initial, 30d, 7d, 1d/retired).
+- **Idempotent ClickUp Task Comments:** Groups newly detected `DEPRECATION`, `NEW_MODEL`, `PRICE_DROP`, and `PRICE_HIKE` events into a single formatted ClickUp task comment and marks each event (`notifiedClickup = true`) only after ClickUp confirms delivery.
 
 ---
 
@@ -158,7 +159,7 @@ Open `http://localhost:3000`.
 
 | Method & Path | Description |
 | :--- | :--- |
-| `GET /api/models` | Returns tracked models, 30-day sparklines, KPI summary, market events, and last sync status. Query params: `category`, `tier`, `search`, `onlyNew`, `onlyDrops`. |
+| `GET /api/models` | Returns tracked models, 30-day sparklines, KPI summary, market events, and last sync status. Query params: `category`, `tier`, `search`, `onlyNew`, `onlyDrops`, `onlyDeprecating`. |
 | `GET /api/models/[id]` | Returns historical snapshots (`range=7d\|1m\|3m\|1y\|all`) and event log for a model. |
 | `PATCH /api/models/[id]` | Updates a model's `puchoTier` or `category`. |
 | `GET \| POST /api/sync` | Triggers a sync (`?mode=full\|models-only`) and flushes pending ClickUp notifications. Requires `Authorization: Bearer <CRON_SECRET>` or a same-origin browser `POST`. |

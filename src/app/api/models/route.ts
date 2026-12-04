@@ -9,6 +9,7 @@ export async function GET(request: Request) {
     const search = searchParams.get("search")?.trim();
     const onlyNew = searchParams.get("onlyNew") === "true";
     const onlyDrops = searchParams.get("onlyDrops") === "true";
+    const onlyDeprecating = searchParams.get("onlyDeprecating") === "true";
 
     const where: Record<string, unknown> = {};
     if (category && category !== "All") {
@@ -23,6 +24,9 @@ export async function GET(request: Request) {
     if (onlyDrops) {
       where.change24hPct = { lt: 0 };
     }
+    if (onlyDeprecating) {
+      where.status = { in: ["DEPRECATING", "RETIRED"] };
+    }
     if (search) {
       where.OR = [
         { name: { contains: search, mode: "insensitive" } },
@@ -31,7 +35,7 @@ export async function GET(request: Request) {
       ];
     }
 
-    const [models, totalModels, newCount, dropsCount, recentEvents, lastSync] =
+    const [models, totalModels, newCount, dropsCount, deprecatingCount, recentEvents, lastSync] =
       await Promise.all([
         prisma.model.findMany({
           where,
@@ -52,6 +56,7 @@ export async function GET(request: Request) {
         prisma.model.count(),
         prisma.model.count({ where: { isNew: true } }),
         prisma.model.count({ where: { change24hPct: { lt: 0 } } }),
+        prisma.model.count({ where: { status: { in: ["DEPRECATING", "RETIRED"] } } }),
         prisma.marketEvent.findMany({
           orderBy: { createdAt: "desc" },
           take: 40,
@@ -89,6 +94,9 @@ export async function GET(request: Request) {
       latestCacheWrite: m.latestCacheWrite !== null ? Number(m.latestCacheWrite) : null,
       change24hPct: Number(m.change24hPct),
       status: m.status,
+      sunsetAt: m.sunsetAt ? m.sunsetAt.toISOString() : null,
+      replacementModel: m.replacementModel,
+      deprecationSource: m.deprecationSource,
       isNew: m.isNew,
       firstSeenAt: m.firstSeenAt.toISOString(),
       lastUpdatedAt: m.lastUpdatedAt.toISOString(),
@@ -119,6 +127,7 @@ export async function GET(request: Request) {
         totalModels,
         newCount,
         dropsCount,
+        deprecatingCount,
         avgInput: Math.round(avgInput * 100) / 100,
       },
       events: dedupedEvents.slice(0, 20).map((e) => ({

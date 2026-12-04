@@ -23,19 +23,25 @@ model Model {
   latestOutput     Decimal         @default(0) @db.Decimal(14, 6)
   latestCacheRead  Decimal?        @db.Decimal(14, 6)
   latestCacheWrite Decimal?        @db.Decimal(14, 6)
-  change24hPct     Decimal         @default(0) @db.Decimal(8, 2)
-  status           String          @default("ACTIVE")
-  isNew            Boolean         @default(true)
-  firstSeenAt      DateTime        @default(now())
-  lastUpdatedAt    DateTime        @updatedAt
-  snapshots        PriceSnapshot[]
-  events           MarketEvent[]
+  change24hPct          Decimal         @default(0) @db.Decimal(8, 2)
+  status                String          @default("ACTIVE")
+  sunsetAt              DateTime?
+  replacementModel      String?
+  deprecationSource     String?
+  deprecationAlertStage Int             @default(0)
+  isNew                 Boolean         @default(true)
+  firstSeenAt           DateTime        @default(now())
+  lastUpdatedAt         DateTime        @updatedAt
+  snapshots             PriceSnapshot[]
+  events                MarketEvent[]
 
   @@index([openrouterId])
   @@index([category])
   @@index([provider])
   @@index([puchoTier])
   @@index([isNew])
+  @@index([status])
+  @@index([sunsetAt])
 }
 
 model PriceSnapshot {

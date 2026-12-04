@@ -9,6 +9,7 @@ import {
   type SyncResult,
 } from "./openrouter";
 import { syncDirectProvider } from "./direct-providers";
+import { syncDeprecations } from "./deprecations";
 
 const STALE_HOURS = 12;
 const CHECK_INTERVAL_MS = 20 * 60 * 1000; // Check every 20 minutes on persistent Node servers
@@ -45,7 +46,8 @@ export async function runSyncWithNotifications(
     try {
       const results: SyncResult[] = [];
       const openrouter = await syncOpenRouterModels({ mode });
-      results.push(openrouter);
+      const { expirations, ...openrouterSummary } = openrouter;
+      results.push(openrouterSummary);
 
       if (mode === "full") {
         if (skipBrowserProviders) {
@@ -59,6 +61,9 @@ export async function runSyncWithNotifications(
           results.push(openai, google);
         }
       }
+
+      const deprecations = await syncDeprecations(expirations);
+      results.push(deprecations);
 
       const clickup: ClickUpNotifyResult = options.skipClickUp
         ? {

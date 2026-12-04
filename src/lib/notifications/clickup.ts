@@ -42,6 +42,7 @@ export async function notifyPendingClickUpEvents(): Promise<ClickUpNotifyResult>
           slug: true,
           provider: true,
           category: true,
+          puchoTier: true,
           pricingUnit: true,
           latestInput: true,
           latestOutput: true,
@@ -58,15 +59,28 @@ export async function notifyPendingClickUpEvents(): Promise<ClickUpNotifyResult>
     };
   }
 
+  const deprecations = pendingEvents.filter((e) => e.type === "DEPRECATION");
   const newModels = pendingEvents.filter((e) => e.type === "NEW_MODEL");
   const priceDrops = pendingEvents.filter((e) => e.type === "PRICE_DROP");
   const priceHikes = pendingEvents.filter((e) => e.type === "PRICE_HIKE");
   const otherEvents = pendingEvents.filter(
-    (e) => e.type !== "NEW_MODEL" && e.type !== "PRICE_DROP" && e.type !== "PRICE_HIKE"
+    (e) =>
+      e.type !== "DEPRECATION" &&
+      e.type !== "NEW_MODEL" &&
+      e.type !== "PRICE_DROP" &&
+      e.type !== "PRICE_HIKE"
   );
 
   const timestampUtc = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
   const sections: string[] = [`🤖 ModelPulse Auto-Update (${timestampUtc})`];
+
+  if (deprecations.length > 0) {
+    const lines = deprecations.map((e) => {
+      const tierTag = e.model.puchoTier ? `[${e.model.puchoTier}] ` : "";
+      return `• ${tierTag}${e.summary}`;
+    });
+    sections.push(`⚠️ DEPRECATION WARNINGS (${deprecations.length})\n${lines.join("\n")}`);
+  }
 
   if (newModels.length > 0) {
     const lines = newModels.map((e) => {

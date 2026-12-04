@@ -14,10 +14,12 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const category = searchParams.get("category");
   const tier = searchParams.get("tier");
+  const onlyDeprecating = searchParams.get("onlyDeprecating") === "true";
 
   const where: Record<string, unknown> = {};
   if (category && category !== "All") where.category = category;
   if (tier && tier !== "All") where.puchoTier = tier;
+  if (onlyDeprecating) where.status = { in: ["DEPRECATING", "RETIRED"] };
 
   const models = await prisma.model.findMany({
     where,
@@ -36,6 +38,9 @@ export async function GET(request: Request) {
     "Cache Read ($/1M)",
     "Cache Write ($/1M)",
     "24h Change (%)",
+    "Status",
+    "Sunset Date",
+    "Recommended Replacement",
     "New Arrival",
     "Context Length",
     "Last Updated",
@@ -54,6 +59,9 @@ export async function GET(request: Request) {
       m.latestCacheRead !== null ? Number(m.latestCacheRead).toFixed(4) : "",
       m.latestCacheWrite !== null ? Number(m.latestCacheWrite).toFixed(4) : "",
       Number(m.change24hPct).toFixed(2),
+      m.status,
+      m.sunsetAt ? m.sunsetAt.toISOString().slice(0, 10) : "",
+      m.replacementModel ?? "",
       m.isNew ? "YES" : "NO",
       m.contextLength ?? "",
       m.lastUpdatedAt.toISOString(),

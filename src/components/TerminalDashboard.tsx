@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
+  AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
   Download,
+  ExternalLink,
   RefreshCw,
   Search,
   Sparkles,
@@ -33,6 +35,9 @@ interface ModelRow {
   latestCacheWrite: number | null;
   change24hPct: number;
   status: string;
+  sunsetAt: string | null;
+  replacementModel: string | null;
+  deprecationSource: string | null;
   isNew: boolean;
   firstSeenAt: string;
   lastUpdatedAt: string;
@@ -56,6 +61,7 @@ interface DashboardPayload {
     totalModels: number;
     newCount: number;
     dropsCount: number;
+    deprecatingCount: number;
     avgInput: number;
   };
   events: MarketEventItem[];
@@ -84,6 +90,9 @@ interface ModelDetailPayload {
   latestCacheWrite: number | null;
   change24hPct: number;
   status: string;
+  sunsetAt: string | null;
+  replacementModel: string | null;
+  deprecationSource: string | null;
   isNew: boolean;
   snapshots: ChartPoint[];
   events: {
@@ -102,6 +111,12 @@ function formatPrice(val: number | null | undefined): string {
   return `$${val.toFixed(2)}`;
 }
 
+function getDaysUntilSunset(sunsetAt: string | null | undefined): number | null {
+  if (!sunsetAt) return null;
+  const ms = new Date(sunsetAt).getTime() - Date.now();
+  return Math.ceil(ms / (1000 * 60 * 60 * 24));
+}
+
 export function TerminalDashboard() {
   const [data, setData] = useState<DashboardPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -112,8 +127,9 @@ export function TerminalDashboard() {
   const [tier, setTier] = useState<string>("All");
   const [onlyNew, setOnlyNew] = useState(false);
   const [onlyDrops, setOnlyDrops] = useState(false);
+  const [onlyDeprecating, setOnlyDeprecating] = useState(false);
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState<"name" | "input" | "output" | "change">("name");
+  const [sortBy, setSortBy] = useState<"name" | "input" | "output" | "change" | "sunset">("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const screenerRef = useRef<HTMLDivElement | null>(null);
   const autoSyncedOnOpenRef = useRef(false);
@@ -130,6 +146,7 @@ export function TerminalDashboard() {
       if (tier !== "All") params.set("tier", tier);
       if (onlyNew) params.set("onlyNew", "true");
       if (onlyDrops) params.set("onlyDrops", "true");
+      if (onlyDeprecating) params.set("onlyDeprecating", "true");
       if (search.trim()) params.set("search", search.trim());
 
       const res = await fetch(`/api/models?${params.toString()}`, {
@@ -186,7 +203,7 @@ export function TerminalDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [category, tier, onlyNew, onlyDrops, search]);
+  }, [category, tier, onlyNew, onlyDrops, onlyDeprecating, search]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -219,9 +236,16 @@ export function TerminalDashboard() {
       const res = await fetch("/api/sync", { method: "POST" });
       const json = await res.json();
       const orResult = json.results?.find((r: { source: string }) => r.source === "OPENROUTER");
+      const depResult = json.results?.find(
+        (r: { source: string }) => r.source === "DEPRECATIONS"
+      );
       if (orResult) {
+        const depNote =
+          depResult && depResult.priceChangesCount > 0
+            ? ` · ${depResult.priceChangesCount} deprecation alerts`
+            : "";
         setSyncMessage(
-          `Synced ${orResult.modelsProcessed} models · ${orResult.newModelsCount} new · ${orResult.priceChangesCount} price updates`
+          `Synced ${orResult.modelsProcessed} models · ${orResult.newModelsCount} new · ${orResult.priceChangesCount} price updates${depNote}`
         );
       }
       await loadModels();
@@ -252,6 +276,11 @@ export function TerminalDashboard() {
       if (sortBy === "input") cmp = a.latestInput - b.latestInput;
       if (sortBy === "output") cmp = a.latestOutput - b.latestOutput;
       if (sortBy === "change") cmp = a.change24hPct - b.change24hPct;
+      if (sortBy === "sunset") {
+        const aTime = a.sunsetAt ? new Date(a.sunsetAt).getTime() : Number.MAX_SAFE_INTEGER;
+        const bTime = b.sunsetAt ? new Date(b.sunsetAt).getTime() : Number.MAX_SAFE_INTEGER;
+        cmp = aTime - bTime;
+      }
       return sortDir === "asc" ? cmp : -cmp;
     });
     return list;
@@ -281,7 +310,7 @@ export function TerminalDashboard() {
     }));
   }, [data]);
 
-  const exportUrl = `/api/export?category=${encodeURIComponent(category)}&tier=${encodeURIComponent(tier)}`;
+  const exportUrl = `/api/export?category=${encodeURIComponent(category)}&tier=${encodeURIComponent(tier)}${onlyDeprecating ? "&onlyDeprecating=true" : ""}`;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#07090d] text-slate-100">
@@ -304,6 +333,7 @@ export function TerminalDashboard() {
                         setCategory("All");
                         setOnlyNew(false);
                         setOnlyDrops(false);
+                        setOnlyDeprecating(false);
                         setSelectedId(ev.modelId);
                         screenerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                       }
@@ -314,6 +344,14 @@ export function TerminalDashboard() {
                     {ev.type === "NEW_MODEL" ? (
                       <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
                         NEW
+                      </span>
+                    ) : ev.type === "DEPRECATION" ? (
+                      <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300">
+                        {ev.pctChange !== null && ev.pctChange <= 0
+                          ? "RETIRED"
+                          : ev.pctChange !== null
+                          ? `⚠ ${Math.round(ev.pctChange)}d`
+                          : "DEPREC"}
                       </span>
                     ) : ev.pctChange !== null && ev.pctChange < 0 ? (
                       <span className="text-emerald-400">▼ {Math.abs(ev.pctChange).toFixed(1)}%</span>
@@ -372,7 +410,7 @@ export function TerminalDashboard() {
         </div>
 
         {/* KPI STRIP */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <button
             type="button"
             onClick={() => {
@@ -380,10 +418,13 @@ export function TerminalDashboard() {
               setTier("All");
               setOnlyNew(false);
               setOnlyDrops(false);
+              setOnlyDeprecating(false);
+              setSortBy("name");
+              setSortDir("asc");
               screenerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
             className={`cursor-pointer rounded-xl border p-4 text-left transition ${
-              !onlyNew && !onlyDrops && category === "All"
+              !onlyNew && !onlyDrops && !onlyDeprecating && category === "All"
                 ? "border-slate-600 bg-[#111826]"
                 : "border-slate-800/80 bg-[#0d121b] hover:border-slate-700"
             }`}
@@ -403,6 +444,7 @@ export function TerminalDashboard() {
             onClick={() => {
               setCategory("All");
               setOnlyDrops(false);
+              setOnlyDeprecating(false);
               setOnlyNew(true);
               screenerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
@@ -427,6 +469,7 @@ export function TerminalDashboard() {
             onClick={() => {
               setCategory("All");
               setOnlyNew(false);
+              setOnlyDeprecating(false);
               setOnlyDrops(true);
               setSortBy("change");
               setSortDir("asc");
@@ -448,7 +491,34 @@ export function TerminalDashboard() {
             <div className="mt-1 text-[11px] text-slate-500">Click to view affected cheaper models →</div>
           </button>
 
-          <div className="rounded-xl border border-slate-800/80 bg-[#0d121b] p-4">
+          <button
+            type="button"
+            onClick={() => {
+              setCategory("All");
+              setOnlyNew(false);
+              setOnlyDrops(false);
+              setOnlyDeprecating(true);
+              setSortBy("sunset");
+              setSortDir("asc");
+              screenerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className={`cursor-pointer rounded-xl border p-4 text-left transition ${
+              onlyDeprecating
+                ? "border-rose-400/70 bg-rose-500/10"
+                : "border-slate-800/80 bg-[#0d121b] hover:border-rose-500/40"
+            }`}
+          >
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>Deprecating (90D)</span>
+              <AlertTriangle className="h-4 w-4 text-rose-400" />
+            </div>
+            <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-rose-400">
+              {data?.kpis.deprecatingCount ?? 0}
+            </div>
+            <div className="mt-1 text-[11px] text-slate-500">Models retiring soon or shut down →</div>
+          </button>
+
+          <div className="col-span-2 rounded-xl border border-slate-800/80 bg-[#0d121b] p-4 lg:col-span-1">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Avg Input Index</span>
               <Zap className="h-4 w-4 text-sky-400" />
@@ -470,9 +540,10 @@ export function TerminalDashboard() {
                   setCategory(cat);
                   setOnlyNew(false);
                   setOnlyDrops(false);
+                  setOnlyDeprecating(false);
                 }}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  category === cat && !onlyNew && !onlyDrops
+                  category === cat && !onlyNew && !onlyDrops && !onlyDeprecating
                     ? "bg-slate-100 text-slate-950"
                     : "bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
                 }`}
@@ -483,6 +554,7 @@ export function TerminalDashboard() {
             <button
               onClick={() => {
                 setOnlyDrops(false);
+                setOnlyDeprecating(false);
                 setOnlyNew((v) => !v);
               }}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
@@ -497,6 +569,7 @@ export function TerminalDashboard() {
             <button
               onClick={() => {
                 setOnlyNew(false);
+                setOnlyDeprecating(false);
                 setOnlyDrops((v) => !v);
               }}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
@@ -507,6 +580,28 @@ export function TerminalDashboard() {
             >
               <TrendingDown className="h-3 w-3" />
               Price Drops
+            </button>
+            <button
+              onClick={() => {
+                setOnlyNew(false);
+                setOnlyDrops(false);
+                setOnlyDeprecating((v) => {
+                  const next = !v;
+                  if (next) {
+                    setSortBy("sunset");
+                    setSortDir("asc");
+                  }
+                  return next;
+                });
+              }}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                onlyDeprecating
+                  ? "bg-rose-400 text-slate-950"
+                  : "border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+              }`}
+            >
+              <AlertTriangle className="h-3 w-3" />
+              Deprecating Soon
             </button>
           </div>
 
@@ -607,6 +702,12 @@ export function TerminalDashboard() {
                   ) : (
                     sortedModels.map((m) => {
                       const isSelected = m.id === selectedId;
+                      const daysLeft = getDaysUntilSunset(m.sunsetAt);
+                      const isRetired =
+                        m.status === "RETIRED" || m.status === "DEPRECATED" || (daysLeft !== null && daysLeft <= 0);
+                      const isDeprecating = !isRetired && m.status === "DEPRECATING";
+                      const isUrgent = isDeprecating && daysLeft !== null && daysLeft <= 14;
+
                       return (
                         <tr
                           key={m.id}
@@ -618,13 +719,44 @@ export function TerminalDashboard() {
                           }`}
                         >
                           <td className="px-3 py-2.5">
-                            <div className="flex items-center gap-2">
-                              <span className={`font-medium ${m.status === "DEPRECATED" ? "line-through text-slate-500" : "text-slate-100"}`}>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`font-medium ${
+                                  isRetired ? "line-through text-slate-400" : "text-slate-100"
+                                }`}
+                              >
                                 {m.name}
                               </span>
-                              {m.status === "DEPRECATED" && (
-                                <span className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-300 border border-rose-500/30">
-                                  DEPRECATED
+                              {isRetired && (
+                                <span
+                                  title={
+                                    m.sunsetAt
+                                      ? `Retired on ${m.sunsetAt.slice(0, 10)}`
+                                      : "Retired"
+                                  }
+                                  className="inline-flex items-center gap-1 rounded bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-300 border border-rose-500/40"
+                                >
+                                  <AlertTriangle className="h-2.5 w-2.5" />
+                                  RETIRED
+                                </span>
+                              )}
+                              {isDeprecating && (
+                                <span
+                                  title={
+                                    m.sunsetAt
+                                      ? `Shutdown scheduled for ${m.sunsetAt.slice(0, 10)}`
+                                      : "Deprecation announced"
+                                  }
+                                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold border ${
+                                    isUrgent
+                                      ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                                      : "bg-orange-500/15 text-orange-300 border-orange-500/30"
+                                  }`}
+                                >
+                                  <AlertTriangle className="h-2.5 w-2.5" />
+                                  {daysLeft !== null
+                                    ? `Deprecating in ${daysLeft}d`
+                                    : "Deprecating"}
                                 </span>
                               )}
                               {m.status === "NOT_SAFE" && (
@@ -638,7 +770,14 @@ export function TerminalDashboard() {
                                 </span>
                               )}
                             </div>
-                            <div className="font-mono text-[11px] text-slate-500">{m.slug}</div>
+                            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-500">
+                              <span>{m.slug}</span>
+                              {(isRetired || isDeprecating) && m.replacementModel && (
+                                <span className="text-amber-300/90">
+                                  → {m.replacementModel}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-2 py-2.5">
                             <span className="rounded bg-slate-800/90 px-2 py-0.5 text-[11px] text-slate-300">
@@ -714,6 +853,57 @@ export function TerminalDashboard() {
                     {detail.source}
                   </span>
                 </div>
+
+                {/* DEPRECATION / RETIREMENT ALERT BANNER */}
+                {(detail.status === "DEPRECATING" ||
+                  detail.status === "RETIRED" ||
+                  detail.sunsetAt) && (() => {
+                  const dLeft = getDaysUntilSunset(detail.sunsetAt);
+                  const retired =
+                    detail.status === "RETIRED" || (dLeft !== null && dLeft <= 0);
+                  const urgent = !retired && dLeft !== null && dLeft <= 14;
+                  const sunsetStr = detail.sunsetAt ? detail.sunsetAt.slice(0, 10) : "TBA";
+
+                  return (
+                    <div
+                      className={`rounded-lg border p-3 text-xs ${
+                        retired || urgent
+                          ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
+                          : "border-orange-500/40 bg-orange-500/10 text-orange-200"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 font-semibold">
+                        <span className="inline-flex items-center gap-1.5">
+                          <AlertTriangle className="h-4 w-4 shrink-0" />
+                          {retired
+                            ? `Retired (${sunsetStr})`
+                            : dLeft !== null
+                            ? `Deprecating in ${dLeft} day${dLeft === 1 ? "" : "s"} (${sunsetStr})`
+                            : "Deprecation Announced (Date TBA)"}
+                        </span>
+                        {detail.deprecationSource && (
+                          <a
+                            href={detail.deprecationSource}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded bg-slate-950/60 px-2 py-0.5 font-mono text-[10px] text-slate-200 hover:bg-slate-950"
+                          >
+                            Source
+                            <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                        )}
+                      </div>
+                      {detail.replacementModel && (
+                        <div className="mt-1.5 text-[11px] text-slate-200/90">
+                          Recommended replacement:{" "}
+                          <code className="rounded bg-slate-950/70 px-1.5 py-0.5 font-mono text-amber-300">
+                            {detail.replacementModel}
+                          </code>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* CURRENT QUOTE CARDS */}
                 <div className="grid grid-cols-3 gap-2">

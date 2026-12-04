@@ -26,6 +26,7 @@ const OpenRouterModelSchema = z.object({
       input_cache_write: z.string().optional(),
     })
     .optional(),
+  expiration_date: z.string().nullable().optional(),
   supported_parameters: z.array(z.string()).nullable().optional(),
 });
 
@@ -213,6 +214,7 @@ export interface SyncResult {
   newModelsCount: number;
   priceChangesCount: number;
   errorMessage?: string;
+  expirations?: Map<string, string>;
 }
 
 export async function ensureWatchlistSeeded(): Promise<number> {
@@ -278,6 +280,13 @@ export async function syncOpenRouterModels(
 
     const json = await res.json();
     const parsed = OpenRouterResponseSchema.parse(json);
+
+    const expirations = new Map<string, string>();
+    for (const m of parsed.data) {
+      if (m.expiration_date) {
+        expirations.set(m.id, m.expiration_date);
+      }
+    }
 
     const allApiById = new Map(parsed.data.map((m) => [m.id, m]));
     const standardModels = parsed.data.filter((m) => isStandardOpenRouterVariant(m.id));
@@ -628,6 +637,7 @@ export async function syncOpenRouterModels(
       modelsProcessed,
       newModelsCount,
       priceChangesCount,
+      expirations,
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown OpenRouter sync error";

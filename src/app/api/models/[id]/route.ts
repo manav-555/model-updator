@@ -62,6 +62,10 @@ export async function GET(
       latestCacheRead: model.latestCacheRead !== null ? Number(model.latestCacheRead) : null,
       latestCacheWrite: model.latestCacheWrite !== null ? Number(model.latestCacheWrite) : null,
       change24hPct: Number(model.change24hPct),
+      status: model.status,
+      sunsetAt: model.sunsetAt ? model.sunsetAt.toISOString() : null,
+      replacementModel: model.replacementModel,
+      deprecationSource: model.deprecationSource,
       isNew: model.isNew,
       firstSeenAt: model.firstSeenAt.toISOString(),
       snapshots: model.snapshots.map((s) => ({
