@@ -126,8 +126,10 @@ export function TerminalDashboard() {
   const [onlyDrops, setOnlyDrops] = useState(false);
   const [onlyDeprecating, setOnlyDeprecating] = useState(false);
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState<"name" | "input" | "output" | "change" | "sunset">("name");
+  const [sortBy, setSortBy] = useState<"default" | "name" | "input" | "output" | "change" | "sunset">("default");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const screenerRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -205,6 +207,14 @@ export function TerminalDashboard() {
     if (!data?.models) return [];
     const list = [...data.models];
     list.sort((a, b) => {
+      if (sortBy === "default") {
+        if (a.isNew !== b.isNew) return a.isNew ? -1 : 1;
+        if (a.isNew && b.isNew) {
+          return new Date(b.firstSeenAt).getTime() - new Date(a.firstSeenAt).getTime();
+        }
+        return a.name.localeCompare(b.name);
+      }
+
       let cmp = 0;
       if (sortBy === "name") cmp = a.name.localeCompare(b.name);
       if (sortBy === "input") cmp = a.latestInput - b.latestInput;
@@ -220,7 +230,17 @@ export function TerminalDashboard() {
     return list;
   }, [data, sortBy, sortDir]);
 
+  const totalPages = Math.max(1, Math.ceil(sortedModels.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = sortedModels.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const pageEnd = Math.min(currentPage * pageSize, sortedModels.length);
+  const paginatedModels = useMemo(
+    () => sortedModels.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [sortedModels, currentPage, pageSize]
+  );
+
   function toggleSort(col: "name" | "input" | "output" | "change") {
+    setPage(1);
     if (sortBy === col) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
@@ -340,8 +360,9 @@ export function TerminalDashboard() {
               setOnlyNew(false);
               setOnlyDrops(false);
               setOnlyDeprecating(false);
-              setSortBy("name");
+              setSortBy("default");
               setSortDir("asc");
+              setPage(1);
               screenerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
             className={`cursor-pointer rounded-xl border p-4 text-left transition ${
@@ -367,6 +388,8 @@ export function TerminalDashboard() {
               setOnlyDrops(false);
               setOnlyDeprecating(false);
               setOnlyNew(true);
+              setSortBy("default");
+              setPage(1);
               screenerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
             className={`cursor-pointer rounded-xl border p-4 text-left transition ${
@@ -394,6 +417,7 @@ export function TerminalDashboard() {
               setOnlyDrops(true);
               setSortBy("change");
               setSortDir("asc");
+              setPage(1);
               screenerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
             className={`cursor-pointer rounded-xl border p-4 text-left transition ${
@@ -421,6 +445,7 @@ export function TerminalDashboard() {
               setOnlyDeprecating(true);
               setSortBy("sunset");
               setSortDir("asc");
+              setPage(1);
               screenerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
             className={`cursor-pointer rounded-xl border p-4 text-left transition ${
@@ -462,6 +487,7 @@ export function TerminalDashboard() {
                   setOnlyNew(false);
                   setOnlyDrops(false);
                   setOnlyDeprecating(false);
+                  setPage(1);
                 }}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
                   category === cat && !onlyNew && !onlyDrops && !onlyDeprecating
@@ -477,6 +503,7 @@ export function TerminalDashboard() {
                 setOnlyDrops(false);
                 setOnlyDeprecating(false);
                 setOnlyNew((v) => !v);
+                setPage(1);
               }}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                 onlyNew
@@ -492,6 +519,7 @@ export function TerminalDashboard() {
                 setOnlyNew(false);
                 setOnlyDeprecating(false);
                 setOnlyDrops((v) => !v);
+                setPage(1);
               }}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                 onlyDrops
@@ -506,6 +534,7 @@ export function TerminalDashboard() {
               onClick={() => {
                 setOnlyNew(false);
                 setOnlyDrops(false);
+                setPage(1);
                 setOnlyDeprecating((v) => {
                   const next = !v;
                   if (next) {
@@ -534,7 +563,10 @@ export function TerminalDashboard() {
               {["All", ...PUCHO_TIERS].map((t) => (
                 <button
                   key={t}
-                  onClick={() => setTier(t)}
+                  onClick={() => {
+                    setTier(t);
+                    setPage(1);
+                  }}
                   className={`rounded-md px-2.5 py-1 text-xs transition ${
                     tier === t
                       ? "bg-sky-500/20 text-sky-300 border border-sky-500/40"
@@ -552,7 +584,10 @@ export function TerminalDashboard() {
                 <input
                   type="text"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
                   placeholder="Search model or provider..."
                   className="w-56 rounded-md border border-slate-800 bg-[#07090d] py-1.5 pl-8 pr-3 text-xs text-slate-200 placeholder:text-slate-500 focus:border-slate-600 focus:outline-none"
                 />
@@ -620,7 +655,7 @@ export function TerminalDashboard() {
                       </td>
                     </tr>
                   ) : (
-                    sortedModels.map((m) => {
+                    paginatedModels.map((m) => {
                       const isSelected = m.id === selectedId;
                       const daysLeft = getDaysUntilSunset(m.sunsetAt);
                       const isRetired =
@@ -750,6 +785,55 @@ export function TerminalDashboard() {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            {/* PAGINATION BAR */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 bg-[#0b0f17] px-3 py-2.5 text-xs">
+              <div className="flex items-center gap-3 font-mono text-[11px] text-slate-400">
+                <span>
+                  Showing <strong className="text-slate-200">{pageStart}–{pageEnd}</strong> of{" "}
+                  <strong className="text-slate-200">{sortedModels.length}</strong>
+                </span>
+                <label className="inline-flex items-center gap-1.5">
+                  <span className="text-slate-500">Rows:</span>
+                  <select
+                    value={pageSize}
+                    onChange={(e) => {
+                      setPageSize(Number(e.target.value));
+                      setPage(1);
+                    }}
+                    className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] text-slate-200 focus:outline-none"
+                  >
+                    {[10, 20, 50, 100].map((size) => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="flex items-center gap-1 font-mono text-[11px]">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="rounded border border-slate-800 bg-slate-900 px-2.5 py-1 text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Prev
+                </button>
+                <span className="px-2 text-slate-400">
+                  Page <strong className="text-slate-200">{currentPage}</strong> / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="rounded border border-slate-800 bg-slate-900 px-2.5 py-1 text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
             </div>
           </div>
 
@@ -905,13 +989,16 @@ export function TerminalDashboard() {
                       ))}
                     </select>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-[10px] uppercase text-slate-500">Context / Modality</div>
-                    <div className="mt-1.5 font-mono text-xs text-slate-300">
+                    <div className="mt-1.5 break-words font-mono text-xs leading-relaxed text-slate-300">
                       {detail.contextLength
                         ? `${(detail.contextLength / 1000).toFixed(0)}K ctx`
                         : "—"}{" "}
-                      · {detail.modality ?? detail.category}
+                      ·{" "}
+                      {(detail.modality ?? detail.category)
+                        .replace(/->/g, " → ")
+                        .replace(/\+/g, " + ")}
                     </div>
                   </div>
                 </div>
