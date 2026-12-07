@@ -162,7 +162,7 @@ Open `http://localhost:3000`.
 | `GET /api/models` | Returns tracked models, 30-day sparklines, KPI summary, market events, and last sync status. Query params: `category`, `tier`, `search`, `onlyNew`, `onlyDrops`, `onlyDeprecating`. |
 | `GET /api/models/[id]` | Returns historical snapshots (`range=7d\|1m\|3m\|1y\|all`) and event log for a model. |
 | `PATCH /api/models/[id]` | Updates a model's `puchoTier` or `category`. |
-| `GET \| POST /api/sync` | Triggers a sync (`?mode=full\|models-only`) and flushes pending ClickUp notifications. Requires `Authorization: Bearer <CRON_SECRET>` or a same-origin browser `POST`. |
+| `GET \| POST /api/sync` | Triggers a sync (`?mode=full\|models-only`) and flushes pending ClickUp notifications. Requires `Authorization: Bearer <CRON_SECRET>` in production. |
 | `GET /api/export` | Downloads a CSV snapshot (`?category=...&tier=...`). |
 
 ---

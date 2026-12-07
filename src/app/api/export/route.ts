@@ -3,7 +3,13 @@ import { prisma } from "@/lib/prisma";
 
 function csvEscape(val: string | number | null | undefined): string {
   if (val === null || val === undefined) return "";
-  const str = String(val);
+  let str = String(val);
+
+  // Guard against spreadsheet formula injection (CWE-1236) while keeping numeric negatives intact
+  if (typeof val === "string" && /^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+
   if (str.includes(",") || str.includes('"') || str.includes("\n")) {
     return `"${str.replace(/"/g, '""')}"`;
   }

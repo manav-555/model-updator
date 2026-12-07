@@ -333,14 +333,24 @@ export async function syncDeprecations(
 
   try {
     const [openaiRes, anthropicRes, googleRes, orRes] = await Promise.allSettled([
-      fetch(OPENAI_DEPRECATIONS_MD, { cache: "no-store" }),
-      fetch(ANTHROPIC_DEPRECATIONS_MD, { cache: "no-store" }),
-      fetch(GOOGLE_DEPRECATIONS_MD, { cache: "no-store" }),
+      fetch(OPENAI_DEPRECATIONS_MD, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      }),
+      fetch(ANTHROPIC_DEPRECATIONS_MD, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      }),
+      fetch(GOOGLE_DEPRECATIONS_MD, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      }),
       openRouterExpirations
         ? Promise.resolve(null)
         : fetch("https://openrouter.ai/api/v1/models", {
             headers: { Accept: "application/json" },
             cache: "no-store",
+            signal: AbortSignal.timeout(15_000),
           }),
     ]);
 

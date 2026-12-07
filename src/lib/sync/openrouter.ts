@@ -86,6 +86,7 @@ async function fetchOpenRouterModelPageMeta(
     // 1. Try OpenRouter SSR model page for Released date + Input vs Output breakdown
     const pageRes = await fetch(`https://openrouter.ai/${orId}`, {
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
     if (pageRes.ok) {
       const html = await pageRes.text();
@@ -127,6 +128,7 @@ async function fetchOpenRouterModelPageMeta(
     // 2. Fallback to llms.txt summary pricing
     const res = await fetch(`https://openrouter.ai/${orId}/llms.txt`, {
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {
       if (orId.endsWith(":free")) {
@@ -167,6 +169,7 @@ async function fetchOpenRouterNewestCatalog(): Promise<NewestCatalogItem[]> {
     const res = await fetch("https://openrouter.ai/models?order=newest", {
       headers: { Accept: "text/html" },
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) return [];
     const html = await res.text();
@@ -270,6 +273,7 @@ export async function syncOpenRouterModels(
       fetch("https://openrouter.ai/api/v1/models", {
         headers: { Accept: "application/json" },
         cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
       }),
       fetchOpenRouterNewestCatalog(),
     ]);

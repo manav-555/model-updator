@@ -1,42 +1,30 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { runSyncWithNotifications } from "@/lib/sync/auto-scheduler";
 import type { SyncMode } from "@/lib/sync/openrouter";
 
-function isSameOriginBrowserPost(request: Request): boolean {
-  if (request.method !== "POST") return false;
-
-  const secFetchSite = request.headers.get("sec-fetch-site");
-  if (secFetchSite === "same-origin") return true;
-
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
-  if (origin && host) {
-    try {
-      return new URL(origin).host === host;
-    } catch {
-      return false;
-    }
+function timingSafeBearerMatch(authHeader: string | null, expectedSecret: string): boolean {
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return false;
   }
-  return false;
+  const provided = Buffer.from(authHeader.slice("Bearer ".length));
+  const expected = Buffer.from(expectedSecret);
+  if (provided.length !== expected.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(provided, expected);
 }
 
 function isAuthorized(request: Request): boolean {
   const cronSecret = process.env.CRON_SECRET?.trim();
+  const isProd = process.env.NODE_ENV === "production";
+
   if (!cronSecret || cronSecret === "change-me-in-production") {
-    return true;
+    // Fail closed in production; allow local development without CRON_SECRET
+    return !isProd;
   }
 
-  const authHeader = request.headers.get("authorization");
-  if (authHeader === `Bearer ${cronSecret}`) {
-    return true;
-  }
-
-  // Allow the dashboard's same-origin "Sync Now" POST trigger
-  if (isSameOriginBrowserPost(request)) {
-    return true;
-  }
-
-  return false;
+  return timingSafeBearerMatch(request.headers.get("authorization"), cronSecret);
 }
 
 async function handleSync(request: Request) {
@@ -44,21 +32,26 @@ async function handleSync(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { searchParams } = new URL(request.url);
-  const rawMode = searchParams.get("mode");
-  const mode: SyncMode = rawMode === "models-only" ? "models-only" : "full";
+  try {
+    const { searchParams } = new URL(request.url);
+    const rawMode = searchParams.get("mode");
+    const mode: SyncMode = rawMode === "models-only" ? "models-only" : "full";
 
-  const report = await runSyncWithNotifications({ mode });
-  const openrouter = report.results.find(
-    (r) => r.source === "OPENROUTER" || r.source === "OPENROUTER_WATCHER"
-  );
+    const report = await runSyncWithNotifications({ mode });
+    const openrouter = report.results.find(
+      (r) => r.source === "OPENROUTER" || r.source === "OPENROUTER_WATCHER"
+    );
 
-  return NextResponse.json({
-    ok: openrouter?.status === "SUCCESS",
-    mode: report.mode,
-    results: report.results,
-    clickup: report.clickup,
-  });
+    return NextResponse.json({
+      ok: openrouter?.status === "SUCCESS",
+      mode: report.mode,
+      results: report.results,
+      clickup: report.clickup,
+    });
+  } catch (err) {
+    console.error("[/api/sync] Sync failed:", err);
+    return NextResponse.json({ error: "Sync execution failed" }, { status: 500 });
+  }
 }
 
 export async function POST(request: Request) {

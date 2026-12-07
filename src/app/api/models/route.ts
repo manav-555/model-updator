@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
   try {
-    const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
     const tier = searchParams.get("tier");
     const search = searchParams.get("search")?.trim();
@@ -151,7 +151,7 @@ export async function GET(request: Request) {
         : null,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to load models";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[GET /api/models] Error:", err);
+    return NextResponse.json({ error: "Failed to load models" }, { status: 500 });
   }
 }

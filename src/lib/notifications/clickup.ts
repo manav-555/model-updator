@@ -122,6 +122,7 @@ export async function notifyPendingClickUpEvents(): Promise<ClickUpNotifyResult>
           comment_text: commentText,
           notify_all: true,
         }),
+        signal: AbortSignal.timeout(15_000),
       }
     );
 

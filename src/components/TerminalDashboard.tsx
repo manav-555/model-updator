@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   Download,
   ExternalLink,
-  RefreshCw,
   Search,
   Sparkles,
   TrendingDown,
@@ -120,8 +119,6 @@ function getDaysUntilSunset(sunsetAt: string | null | undefined): number | null 
 export function TerminalDashboard() {
   const [data, setData] = useState<DashboardPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   const [category, setCategory] = useState<string>("All");
   const [tier, setTier] = useState<string>("All");
@@ -132,7 +129,6 @@ export function TerminalDashboard() {
   const [sortBy, setSortBy] = useState<"name" | "input" | "output" | "change" | "sunset">("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const screenerRef = useRef<HTMLDivElement | null>(null);
-  const autoSyncedOnOpenRef = useRef(false);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<ModelDetailPayload | null>(null);
@@ -156,47 +152,13 @@ export function TerminalDashboard() {
       const json: DashboardPayload = await res.json();
       setData(json);
 
-      // Catch-up auto-sync if you open the dashboard on a new day or >12h since last sync
-      if (!autoSyncedOnOpenRef.current) {
-        const todayUtc = new Date().toISOString().slice(0, 10);
-        const lastUtc = json.lastSync?.ranAt?.slice(0, 10);
-        const ageHours = json.lastSync
-          ? (Date.now() - new Date(json.lastSync.ranAt).getTime()) / (1000 * 60 * 60)
-          : Infinity;
-        if (!json.lastSync || lastUtc !== todayUtc || ageHours >= 12) {
-          autoSyncedOnOpenRef.current = true;
-          setSyncing(true);
-          fetch("/api/sync", { method: "POST" })
-            .then((r) => r.json())
-            .then((syncJson) => {
-              const orRes = syncJson.results?.find(
-                (r: { source: string }) => r.source === "OPENROUTER"
-              );
-              if (orRes) {
-                setSyncMessage(
-                  `Auto-synced ${orRes.modelsProcessed} models · ${orRes.newModelsCount} new · ${orRes.priceChangesCount} price updates`
-                );
-              }
-            })
-            .catch(() => {})
-            .finally(() => {
-              setSyncing(false);
-              fetch(`/api/models?${params.toString()}`, { cache: "no-store" })
-                .then((r) => (r.ok ? r.json() : null))
-                .then((fresh) => {
-                  if (fresh) setData(fresh);
-                })
-                .catch(() => {});
-            });
-        }
-      }
-
       if (json.models.length > 0) {
         setSelectedId((prev) =>
           prev && json.models.some((m) => m.id === prev) ? prev : json.models[0].id
         );
       } else {
         setSelectedId(null);
+        setDetail(null);
       }
     } catch (err) {
       console.error(err);
@@ -214,7 +176,6 @@ export function TerminalDashboard() {
 
   useEffect(() => {
     if (!selectedId) {
-      setDetail(null);
       return;
     }
     let cancelled = false;
@@ -228,33 +189,6 @@ export function TerminalDashboard() {
       cancelled = true;
     };
   }, [selectedId, range]);
-
-  async function handleSyncNow() {
-    setSyncing(true);
-    setSyncMessage(null);
-    try {
-      const res = await fetch("/api/sync", { method: "POST" });
-      const json = await res.json();
-      const orResult = json.results?.find((r: { source: string }) => r.source === "OPENROUTER");
-      const depResult = json.results?.find(
-        (r: { source: string }) => r.source === "DEPRECATIONS"
-      );
-      if (orResult) {
-        const depNote =
-          depResult && depResult.priceChangesCount > 0
-            ? ` · ${depResult.priceChangesCount} deprecation alerts`
-            : "";
-        setSyncMessage(
-          `Synced ${orResult.modelsProcessed} models · ${orResult.newModelsCount} new · ${orResult.priceChangesCount} price updates${depNote}`
-        );
-      }
-      await loadModels();
-    } catch {
-      setSyncMessage("Sync failed. Check server logs.");
-    } finally {
-      setSyncing(false);
-    }
-  }
 
   async function handleTierChange(modelId: string, newTier: string) {
     const value = newTier === "NONE" ? null : newTier;
@@ -284,7 +218,7 @@ export function TerminalDashboard() {
       return sortDir === "asc" ? cmp : -cmp;
     });
     return list;
-  }, [data?.models, sortBy, sortDir]);
+  }, [data, sortBy, sortDir]);
 
   function toggleSort(col: "name" | "input" | "output" | "change") {
     if (sortBy === col) {
@@ -366,7 +300,7 @@ export function TerminalDashboard() {
               </div>
             ) : (
               <span className="text-slate-500 font-mono">
-                Click &quot;Sync Now&quot; to fetch live OpenRouter, OpenAI &amp; Google pricing
+                Automated sync runs every 20m (new models) &amp; 12h (pricing)
               </span>
             )}
           </div>
@@ -374,24 +308,16 @@ export function TerminalDashboard() {
 
         <div className="ml-4 flex shrink-0 items-center gap-3">
           {data?.lastSync && (
-            <span className="hidden font-mono text-[11px] text-slate-400 md:inline">
+            <span className="font-mono text-[11px] text-slate-400">
               Last Sync: {new Date(data.lastSync.ranAt).toLocaleString()}
             </span>
           )}
-          <button
-            onClick={handleSyncNow}
-            disabled={syncing}
-            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-            {syncing ? "Syncing..." : "Sync Now"}
-          </button>
         </div>
       </div>
 
       {/* MAIN CONTAINER */}
       <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 p-4 lg:p-6">
-        {/* HEADER + SYNC TOAST */}
+        {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-white">
@@ -402,11 +328,6 @@ export function TerminalDashboard() {
               Automated daily AI model rate card (Input · Output · Cache per 1M tokens) &amp; new listing radar
             </p>
           </div>
-          {syncMessage && (
-            <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs text-emerald-300">
-              {syncMessage}
-            </div>
-          )}
         </div>
 
         {/* KPI STRIP */}
@@ -695,8 +616,7 @@ export function TerminalDashboard() {
                   ) : sortedModels.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="px-4 py-12 text-center text-slate-400">
-                        No models found. Click <strong className="text-emerald-400">Sync Now</strong>{" "}
-                        in the top-right to fetch live models from OpenRouter, OpenAI &amp; Google.
+                        No models match the current filters.
                       </td>
                     </tr>
                   ) : (
@@ -881,17 +801,18 @@ export function TerminalDashboard() {
                             ? `Deprecating in ${dLeft} day${dLeft === 1 ? "" : "s"} (${sunsetStr})`
                             : "Deprecation Announced (Date TBA)"}
                         </span>
-                        {detail.deprecationSource && (
-                          <a
-                            href={detail.deprecationSource}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded bg-slate-950/60 px-2 py-0.5 font-mono text-[10px] text-slate-200 hover:bg-slate-950"
-                          >
-                            Source
-                            <ExternalLink className="h-2.5 w-2.5" />
-                          </a>
-                        )}
+                        {detail.deprecationSource &&
+                          detail.deprecationSource.startsWith("https://") && (
+                            <a
+                              href={detail.deprecationSource}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded bg-slate-950/60 px-2 py-0.5 font-mono text-[10px] text-slate-200 hover:bg-slate-950"
+                            >
+                              Source
+                              <ExternalLink className="h-2.5 w-2.5" />
+                            </a>
+                          )}
                       </div>
                       {detail.replacementModel && (
                         <div className="mt-1.5 text-[11px] text-slate-200/90">

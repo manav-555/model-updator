@@ -295,6 +295,7 @@ export async function syncDirectProvider(
     if (provider === "openai") {
       const res = await fetch("https://developers.openai.com/api/docs/pricing.md", {
         cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) throw new Error(`OpenAI pricing.md returned HTTP ${res.status}`);
       const md = await res.text();

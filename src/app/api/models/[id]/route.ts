@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { MODEL_CATEGORIES, PUCHO_TIERS } from "@/lib/categorize";
 import { prisma } from "@/lib/prisma";
 
 function getRangeStartDate(range: string): Date | null {
@@ -85,14 +86,14 @@ export async function GET(
       })),
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to load model details";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[GET /api/models/[id]] Error:", err);
+    return NextResponse.json({ error: "Failed to load model details" }, { status: 500 });
   }
 }
 
 const PatchSchema = z.object({
-  puchoTier: z.string().nullable().optional(),
-  category: z.string().optional(),
+  puchoTier: z.enum(PUCHO_TIERS).nullable().optional(),
+  category: z.enum(MODEL_CATEGORIES).optional(),
 });
 
 export async function PATCH(
@@ -118,7 +119,7 @@ export async function PATCH(
       category: updated.category,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to update model";
-    return NextResponse.json({ error: message }, { status: 400 });
+    console.error("[PATCH /api/models/[id]] Error:", err);
+    return NextResponse.json({ error: "Invalid model update payload" }, { status: 400 });
   }
 }
