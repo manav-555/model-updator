@@ -72,7 +72,10 @@ export async function GET(request: Request) {
           },
         }),
         prisma.syncLog.findFirst({
-          where: { source: "OPENROUTER" },
+          where: {
+            source: { in: ["OPENROUTER", "OPENROUTER_WATCHER"] },
+            status: "SUCCESS",
+          },
           orderBy: { ranAt: "desc" },
         }),
       ]);

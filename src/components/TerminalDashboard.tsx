@@ -176,6 +176,23 @@ export function TerminalDashboard() {
     return () => clearTimeout(timer);
   }, [loadModels]);
 
+  // Keep data fresh: refetch when the tab regains focus and every 5 minutes while visible
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") {
+        loadModels();
+      }
+    };
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    window.addEventListener("focus", refreshIfVisible);
+    const interval = setInterval(refreshIfVisible, 5 * 60 * 1000);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+      window.removeEventListener("focus", refreshIfVisible);
+      clearInterval(interval);
+    };
+  }, [loadModels]);
+
   useEffect(() => {
     if (!selectedId) {
       return;
