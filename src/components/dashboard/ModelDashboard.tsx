@@ -11,6 +11,7 @@ import {
   type ShowFilter,
   type SortKey,
 } from "@/lib/model-insights";
+import { availableWeeks, bannerWeek, type RecapWeek } from "@/lib/weekly-recap";
 import { CATEGORY_NAMES, categoryStyle } from "./categories";
 import { ChangesView } from "./ChangesView";
 import { CompareDialog } from "./CompareDialog";
@@ -18,6 +19,7 @@ import { downloadCsv } from "./export-csv";
 import { goToView, LOAD_ATTEMPTS, useModels, useToast, useView, VIEWS } from "./hooks";
 import { ModelDetails } from "./ModelDetails";
 import { ModelTable, PAGE_SIZE } from "./ModelTable";
+import { RecapBanner, RecapDialog } from "./RecapDialog";
 import { colorVar, Icon } from "./parts";
 import { ThemeButton } from "./ThemeButton";
 import { TiersView } from "./TiersView";
@@ -47,6 +49,7 @@ export function ModelDashboard() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
+  const [recapWeek, setRecapWeek] = useState<RecapWeek | null>(null);
   const [toast, showToast] = useToast();
 
   const categoriesRef = useRef<HTMLDivElement>(null);
@@ -68,6 +71,11 @@ export function ModelDashboard() {
       ),
     [models, filters, sort]
   );
+  const recapWeeks = useMemo(
+    () => (payload ? availableWeeks(models, payload.today) : []),
+    [models, payload]
+  );
+  const newRecap = payload ? bannerWeek(recapWeeks, payload.today) : null;
   const selected = visible.find((m) => m.slug === selectedSlug) ?? visible[0] ?? null;
   const pickedModels = picked.flatMap((slug) => models.find((m) => m.slug === slug) ?? []);
 
@@ -179,6 +187,11 @@ export function ModelDashboard() {
               })}
             </span>
           )}
+          {recapWeeks.length > 0 && (
+            <button type="button" className="btn" onClick={() => setRecapWeek(recapWeeks[0])}>
+              Weekly recap
+            </button>
+          )}
           <ThemeButton />
         </div>
       </header>
@@ -191,6 +204,9 @@ export function ModelDashboard() {
         <ChangesView models={models} today={payload.today} onOpen={revealModel} />
       ) : (
         <main className="wrap">
+          {newRecap && (
+            <RecapBanner models={models} week={newRecap} onPlay={() => setRecapWeek(newRecap)} />
+          )}
           <TopCards
             models={models}
             today={payload.today}
@@ -328,6 +344,14 @@ export function ModelDashboard() {
           models={pickedModels}
           today={payload.today}
           onClose={() => setComparing(false)}
+        />
+      )}
+      {recapWeek && (
+        <RecapDialog
+          models={models}
+          weeks={recapWeeks}
+          initialWeek={recapWeek}
+          onClose={() => setRecapWeek(null)}
         />
       )}
       <div className="toast" role="status">

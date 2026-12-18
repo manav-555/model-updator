@@ -60,10 +60,15 @@ export function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-export function Logo({ model, size }: { model: Model; size?: "small" | "large" }) {
+/** The provider's logo file in /public/logos, if we have one */
+export function logoFile(model: Model): string | null {
   const isGemini =
     model.provider === "google" && /gemini|nano banana|veo|lyria/i.test(model.name);
-  const file = isGemini ? "gemini" : LOGOS[model.provider];
+  return isGemini ? "gemini" : (LOGOS[model.provider] ?? null);
+}
+
+export function Logo({ model, size }: { model: Model; size?: "small" | "large" }) {
+  const file = logoFile(model);
   return (
     <span
       className={`logo ${size ? `logo-${size}` : ""}`}
