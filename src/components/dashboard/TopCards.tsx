@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   formatDate,
   formatDaysAgo,
@@ -178,9 +179,31 @@ function HeroCard({
 }
 
 const CHART_HEIGHT = 170;
+const PLAYED_KEY = "hero-chart-played";
+
+/** True only the first time the chart appears in this browser tab. */
+function useFirstShowing(): boolean {
+  const [first] = useState(() => {
+    try {
+      return !sessionStorage.getItem(PLAYED_KEY);
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (!first) return;
+    try {
+      sessionStorage.setItem(PLAYED_KEY, "1");
+    } catch {
+      // Without storage the chart simply animates on every showing
+    }
+  }, [first]);
+  return first;
+}
 
 function HeroChart({ model, side }: { model: Model; side: Side }) {
   const [ref, width] = useWidth<SVGSVGElement>();
+  const animate = useFirstShowing();
   const points = model.history;
   const max = Math.max(...points.map((p) => p[side])) || 1;
   const x = (i: number) => 22 + (i / Math.max(1, points.length - 1)) * (width - 104);
@@ -192,22 +215,48 @@ function HeroChart({ model, side }: { model: Model; side: Side }) {
   const startY = y(points[0][side]);
 
   return (
-    <svg ref={ref} className="hero-chart" style={{ height: CHART_HEIGHT }} aria-hidden="true">
+    <svg
+      ref={ref}
+      className={`hero-chart ${animate ? "hero-chart-animate" : ""}`}
+      style={{ height: CHART_HEIGHT }}
+      aria-hidden="true"
+    >
       {width > 0 && (
         <>
-          <path
-            d={`M0 ${CHART_HEIGHT}V${startY}L${line}L${width} ${endY}V${CHART_HEIGHT}z`}
-            fill="#1C43DB"
+          <g className="hero-line">
+            <path
+              d={`M0 ${CHART_HEIGHT}V${startY}L${line}L${width} ${endY}V${CHART_HEIGHT}z`}
+              fill="#1C43DB"
+            />
+            <path
+              d={`M0 ${startY}L${line}`}
+              fill="none"
+              stroke="#FFCB3D"
+              strokeWidth="5"
+              strokeLinejoin="round"
+            />
+          </g>
+          {animate && (
+            <circle
+              className="hero-pulse"
+              cx={endX}
+              cy={endY}
+              r="9"
+              fill="none"
+              stroke="#FFCB3D"
+              strokeWidth="3"
+            />
+          )}
+          <circle
+            className="hero-dot"
+            cx={endX}
+            cy={endY}
+            r="9"
+            fill="#FFCB3D"
+            stroke="#fff"
+            strokeWidth="3"
           />
-          <path
-            d={`M0 ${startY}L${line}`}
-            fill="none"
-            stroke="#FFCB3D"
-            strokeWidth="5"
-            strokeLinejoin="round"
-          />
-          <circle cx={endX} cy={endY} r="9" fill="#FFCB3D" stroke="#fff" strokeWidth="3" />
-          <text x={endX + 16} y={endY - 10}>
+          <text className="hero-price" x={endX + 16} y={endY - 10}>
             {formatUsd(last[side])}
           </text>
           <text x="22" y={CHART_HEIGHT - 12}>
