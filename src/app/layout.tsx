@@ -1,32 +1,28 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Figtree } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "ModelPulse Terminal — AI Model Pricing & New Arrivals",
+  title: "ModelPulse: AI model prices",
   description:
-    "Stock-market-style live tracker for AI model pricing (Input, Output, Cache) and daily new model arrivals.",
+    "Daily AI model prices, price changes, new models and shutdown dates, with the models each Pucho tier uses.",
 };
+
+// Applies a saved theme before the first paint. Without one, the page follows the device setting.
+const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-[#07090d] text-[#e6edf3]">
-        {children}
-      </body>
+    <html lang="en" className={`${figtree.variable} antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }

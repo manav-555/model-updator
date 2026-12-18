@@ -1,5 +1,5 @@
-import { TerminalDashboard } from "@/components/TerminalDashboard";
+import { ModelDashboard } from "@/components/dashboard/ModelDashboard";
 
 export default function Home() {
-  return <TerminalDashboard />;
+  return <ModelDashboard />;
 }
