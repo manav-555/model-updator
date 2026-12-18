@@ -11,13 +11,15 @@ import {
   type ShowFilter,
   type SortKey,
 } from "@/lib/model-insights";
+import { availableWeeks, bannerWeek, type RecapWeek } from "@/lib/weekly-recap";
 import { CATEGORY_NAMES, categoryStyle } from "./categories";
 import { ChangesView } from "./ChangesView";
 import { CompareDialog } from "./CompareDialog";
 import { downloadCsv } from "./export-csv";
-import { goToView, useModels, useToast, useView, VIEWS } from "./hooks";
+import { goToView, LOAD_ATTEMPTS, useModels, useToast, useView, VIEWS } from "./hooks";
 import { ModelDetails } from "./ModelDetails";
 import { ModelTable, PAGE_SIZE } from "./ModelTable";
+import { RecapBanner, RecapDialog } from "./RecapDialog";
 import { colorVar, Icon } from "./parts";
 import { ThemeButton } from "./ThemeButton";
 import { TiersView } from "./TiersView";
@@ -37,7 +39,7 @@ const DEFAULT_SORT: { key: SortKey; direction: 1 | -1 } = { key: "recent", direc
 const MAX_COMPARE = 4;
 
 export function ModelDashboard() {
-  const { payload, failed, retry, updateModel } = useModels();
+  const { payload, failed, attempt, retry, updateModel } = useModels();
   const view = useView();
 
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -47,6 +49,7 @@ export function ModelDashboard() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
+  const [recapWeek, setRecapWeek] = useState<RecapWeek | null>(null);
   const [toast, showToast] = useToast();
 
   const categoriesRef = useRef<HTMLDivElement>(null);
@@ -68,6 +71,11 @@ export function ModelDashboard() {
       ),
     [models, filters, sort]
   );
+  const recapWeeks = useMemo(
+    () => (payload ? availableWeeks(models, payload.today) : []),
+    [models, payload]
+  );
+  const newRecap = payload ? bannerWeek(recapWeeks, payload.today) : null;
   const selected = visible.find((m) => m.slug === selectedSlug) ?? visible[0] ?? null;
   const pickedModels = picked.flatMap((slug) => models.find((m) => m.slug === slug) ?? []);
 
@@ -179,18 +187,26 @@ export function ModelDashboard() {
               })}
             </span>
           )}
+          {recapWeeks.length > 0 && (
+            <button type="button" className="btn" onClick={() => setRecapWeek(recapWeeks[0])}>
+              Weekly recap
+            </button>
+          )}
           <ThemeButton />
         </div>
       </header>
 
       {!payload ? (
-        <main className="wrap">{failed ? <LoadFailed onRetry={retry} /> : <Loading />}</main>
+        <main className="wrap">{failed ? <LoadFailed onRetry={retry} /> : <Loading attempt={attempt} />}</main>
       ) : view === "tiers" ? (
         <TiersView models={models} onOpen={revealModel} />
       ) : view === "changes" ? (
         <ChangesView models={models} today={payload.today} onOpen={revealModel} />
       ) : (
         <main className="wrap">
+          {newRecap && (
+            <RecapBanner models={models} week={newRecap} onPlay={() => setRecapWeek(newRecap)} />
+          )}
           <TopCards
             models={models}
             today={payload.today}
@@ -330,6 +346,14 @@ export function ModelDashboard() {
           onClose={() => setComparing(false)}
         />
       )}
+      {recapWeek && (
+        <RecapDialog
+          models={models}
+          weeks={recapWeeks}
+          initialWeek={recapWeek}
+          onClose={() => setRecapWeek(null)}
+        />
+      )}
       <div className="toast" role="status">
         {toast}
       </div>
@@ -357,15 +381,38 @@ function CategoryButton({ label, color, icon, count, active, onClick }: Category
   );
 }
 
-function Loading() {
+/** A shimmering outline of the page, shown while the prices load and while the request is retried. */
+function Loading({ attempt }: { attempt: number }) {
   return (
     <div className="loading" role="status">
+      <p className="loading-note">
+        {attempt > 1
+          ? `The database is waking up. Trying again (${attempt} of ${LOAD_ATTEMPTS})…`
+          : "Loading prices…"}
+      </p>
       <div className="cards" aria-hidden="true">
         {["hero", "today", "new", "tiers", "next"].map((name) => (
-          <div key={name} className={`card card-${name}`} />
+          <div key={name} className={`card card-${name} shimmer`} />
         ))}
       </div>
-      <p>Loading prices…</p>
+      <div className="categories" aria-hidden="true">
+        {[64, 92, 120, 84, 104, 76, 96].map((width, i) => (
+          <span key={i} className="skeleton-pill shimmer" style={{ width }} />
+        ))}
+      </div>
+      <div className="skeleton-filters shimmer" aria-hidden="true" />
+      <div className="panel skeleton-table" aria-hidden="true">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="skeleton-row">
+            <span className="skeleton-logo shimmer" />
+            <span className="skeleton-lines">
+              <span className="shimmer" style={{ width: `${46 + ((i * 17) % 30)}%` }} />
+              <span className="shimmer" style={{ width: `${24 + ((i * 11) % 16)}%` }} />
+            </span>
+            <span className="skeleton-price shimmer" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

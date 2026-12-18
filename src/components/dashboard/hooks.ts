@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { utcToday, type ModelRow } from "@/lib/model-insights";
 
 const REFRESH_MS = 5 * 60 * 1000;
-const LOAD_ATTEMPTS = 3;
+export const LOAD_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 2000;
 
 interface Payload {
@@ -13,8 +13,9 @@ interface Payload {
 }
 
 /** The database sleeps when idle, and the request that wakes it can fail, so try a few times. */
-async function fetchModels(): Promise<Omit<Payload, "today">> {
+async function fetchModels(onAttempt: (attempt: number) => void): Promise<Omit<Payload, "today">> {
   for (let attempt = 1; ; attempt++) {
+    onAttempt(attempt);
     const res = await fetch("/api/models", { cache: "no-store" });
     if (res.ok) return res.json();
     if (attempt >= LOAD_ATTEMPTS) throw new Error(`Models request failed: ${res.status}`);
@@ -26,10 +27,12 @@ async function fetchModels(): Promise<Omit<Payload, "today">> {
 export function useModels() {
   const [payload, setPayload] = useState<Payload | null>(null);
   const [failed, setFailed] = useState(false);
+  /** Which try the current request is on, so the loading screen can say the database is waking up */
+  const [attempt, setAttempt] = useState(1);
 
   const load = useCallback(async () => {
     try {
-      const json = await fetchModels();
+      const json = await fetchModels(setAttempt);
       setPayload({ models: json.models, lastSync: json.lastSync, today: utcToday() });
       setFailed(false);
     } catch (err) {
@@ -70,7 +73,7 @@ export function useModels() {
     );
   }, []);
 
-  return { payload, failed, retry, updateModel };
+  return { payload, failed, attempt, retry, updateModel };
 }
 
 export const VIEWS = [

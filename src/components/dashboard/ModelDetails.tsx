@@ -38,7 +38,7 @@ export function ModelDetails(props: ModelDetailsProps) {
   const { model, open, picked, onClose, onPick, onTierChange } = props;
   const [range, setRange] = useState<Range>("1m");
   const [saving, setSaving] = useState(false);
-  const { points, failed } = useHistory(model, range);
+  const { points, loading, failed } = useHistory(model, range);
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -124,12 +124,16 @@ export function ModelDetails(props: ModelDetailsProps) {
         </div>
         {model.noPrice ? (
           <p className="text-sub">No prices recorded.</p>
+        ) : loading && points.length < 2 ? (
+          <div className="chart-skeleton shimmer" role="status" aria-label="Loading price history" />
         ) : points.length < 2 ? (
           <p className="text-sub">
             There is only one day of prices so far. The chart appears after the next daily check.
           </p>
         ) : (
-          <PriceHistory key={`${model.slug}-${range}`} model={model} points={points} />
+          <div className={loading ? "chart-wrap chart-loading" : "chart-wrap"} aria-busy={loading}>
+            <PriceHistory key={`${model.slug}-${range}`} model={model} points={points} />
+          </div>
         )}
         {failed && (
           <p className="text-warn">Could not load this period, so this shows recent days only.</p>
@@ -243,7 +247,10 @@ interface Snapshot {
 }
 
 /** Shows the recent days already loaded with the list until the chosen period arrives. */
-function useHistory(model: Model, range: Range): { points: PricePoint[]; failed: boolean } {
+function useHistory(
+  model: Model,
+  range: Range
+): { points: PricePoint[]; loading: boolean; failed: boolean } {
   const [result, setResult] = useState<{ key: string; points: PricePoint[] | null } | null>(null);
   const key = `${model.id}:${range}`;
 
@@ -277,6 +284,7 @@ function useHistory(model: Model, range: Range): { points: PricePoint[]; failed:
   const loaded = result?.key === key ? result : null;
   return {
     points: loaded?.points ?? model.history,
+    loading: loaded === null,
     failed: loaded !== null && loaded.points === null,
   };
 }
