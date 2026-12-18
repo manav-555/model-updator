@@ -26,7 +26,7 @@ const RAW_WATCHLIST: Array<{
   // Chat
   { name: "google/gemini-2.5-flash-lite (Pucho Lite)", category: "Chat", puchoTier: "Pucho Lite", provider: "google", openrouterId: "google/gemini-2.5-flash-lite" },
   { name: "deepseek/deepseek-v4-flash (Pucho Pro)", category: "Chat", puchoTier: "Pucho Pro", provider: "deepseek", openrouterId: "deepseek/deepseek-v4-flash" },
-  { name: "google/gemini-2.5-pro (Pucho Max)", category: "Chat", puchoTier: "Pucho Max", provider: "google", openrouterId: "google/gemini-2.5-pro-preview" },
+  { name: "gpt-5.6-luna (Pucho Max)", category: "Chat", puchoTier: "Pucho Max", provider: "openai", openrouterId: "openai/gpt-5.6-luna" },
   { name: "claude opus 4.1", category: "Chat", provider: "anthropic", openrouterId: "anthropic/claude-opus-4.1" },
   { name: "claude-haiku-4.5", category: "Chat", provider: "anthropic", openrouterId: "anthropic/claude-haiku-4.5" },
   { name: "claude-sonnet-4.5", category: "Chat", provider: "anthropic", openrouterId: "anthropic/claude-sonnet-4.5" },
@@ -73,21 +73,20 @@ const RAW_WATCHLIST: Array<{
   { name: "Gemini 2.5 Flash Image [Nano Banana]", category: "Image", provider: "google", openrouterId: "google/gemini-2.5-flash-image" },
   { name: "Gemini 3 Pro Image Preview", category: "Image", provider: "google", openrouterId: "google/gemini-3-pro-image-preview" },
   { name: "Open AI GPT Image 2", category: "Image", provider: "openai" },
-  { name: "Gemini 3.1 flash Image [Pucho lite]", category: "Image", puchoTier: "Pucho Lite", provider: "google", openrouterId: "google/gemini-3.1-flash-image-preview" },
-  { name: "Gemini 3 pro Image [Pucho Pro]", category: "Image", puchoTier: "Pucho Pro", provider: "google", openrouterId: "google/gemini-3-pro-image-preview" },
+  { name: "Gemini 3.1 flash Image", category: "Image", provider: "google", openrouterId: "google/gemini-3.1-flash-image-preview" },
+  { name: "Gemini 3 pro Image", category: "Image", provider: "google", openrouterId: "google/gemini-3-pro-image-preview" },
   { name: "ByteDance Seed: Seedream 5.0 Pro", category: "Image", provider: "bytedance", openrouterId: "bytedance-seed/seedream-5-0-pro" },
 
   // Vision/OCR
-  { name: "gpt-4o-mini (Pucho Lite)", category: "Vision/OCR", puchoTier: "Pucho Lite", provider: "openai", openrouterId: "openai/gpt-4o-mini" },
-  { name: "gpt-4.1 (Pucho Pro)", category: "Vision/OCR", puchoTier: "Pucho Pro", provider: "openai", openrouterId: "openai/gpt-4.1" },
-  { name: "gemini/gemini-2.5-pro (Pucho Max)", category: "Vision/OCR", puchoTier: "Pucho Max", provider: "google", openrouterId: "google/gemini-2.5-pro-preview" },
+  { name: "gemini/gemini-3.1-flash-lite (Pucho Lite)", category: "Vision/OCR", puchoTier: "Pucho Lite", provider: "google", openrouterId: "google/gemini-3.1-flash-lite-preview" },
+  { name: "gpt-5.6-luna (Pucho Pro)", category: "Vision/OCR", puchoTier: "Pucho Pro", provider: "openai", openrouterId: "openai/gpt-5.6-luna" },
+  { name: "gemini/gemini-3.8-flash (Pucho Max)", category: "Vision/OCR", puchoTier: "Pucho Max", provider: "google", openrouterId: "google/gemini-3.8-flash" },
   { name: "OpenAI GPT-4o mini", category: "Vision/OCR", provider: "openai", openrouterId: "openai/gpt-4o-mini" },
   { name: "OpenAI GPT-4.1", category: "Vision/OCR", provider: "openai", openrouterId: "openai/gpt-4.1" },
   { name: "Claude Sonnet 4.5", category: "Vision/OCR", provider: "anthropic", openrouterId: "anthropic/claude-sonnet-4.5" },
   { name: "Gemini 2.5 Pro", category: "Vision/OCR", provider: "google", openrouterId: "google/gemini-2.5-pro-preview" },
   { name: "Gemini 3.1 Flash Lite", category: "Vision/OCR", provider: "google", openrouterId: "google/gemini-3.1-flash-lite-preview" },
   { name: "Gemini 3.5 Flash", category: "Vision/OCR", provider: "google", openrouterId: "google/gemini-3.5-flash" },
-  { name: "gpt-5.6-luna (Pucho Max)", category: "Vision/OCR", puchoTier: "Pucho Max", provider: "openai", openrouterId: "openai/gpt-5.6-luna" },
   { name: "gemini-3.8-flash", category: "Vision/OCR", provider: "google", openrouterId: "google/gemini-3.8-flash" },
 
   // TTS
@@ -102,7 +101,7 @@ const RAW_WATCHLIST: Array<{
 
   // STT
   { name: "whisper-1 (Pucho Lite)", category: "STT", puchoTier: "Pucho Lite", provider: "openai" },
-  { name: "gpt-4o-mini-transcribe (Pucho Pro)", category: "STT", puchoTier: "Pucho Pro", provider: "openai" },
+  { name: "gpt-4o-mini-transcribe-2025-12-15 (Pucho Pro)", category: "STT", puchoTier: "Pucho Pro", provider: "openai" },
   { name: "gpt-4o-transcribe (Pucho Max)", category: "STT", puchoTier: "Pucho Max", provider: "openai" },
   { name: "Open ai 4o-transcribe", category: "STT", provider: "openai" },
   { name: "Open ai 4o-mini transcribe", category: "STT", provider: "openai" },
@@ -112,15 +111,18 @@ const RAW_WATCHLIST: Array<{
   { name: "openai/whisper-large-v3-turbo", category: "STT", provider: "openai" },
 
   // Video
-  { name: "sora-2 (Pucho Lite)", category: "Video", puchoTier: "Pucho Lite", provider: "openai" },
-  { name: "sora-2-pro (Pucho Pro)", category: "Video", puchoTier: "Pucho Pro", provider: "openai" },
-  { name: "veo-3.1-generate-preview (Pucho Max)", category: "Video", puchoTier: "Pucho Max", provider: "google" },
+  { name: "x-ai/grok-imagine-video-1.5-lite (Pucho Lite)", category: "Video", puchoTier: "Pucho Lite", provider: "x-ai", openrouterId: "x-ai/grok-imagine-video-1.5-lite" },
+  { name: "x-ai/grok-imagine-video-1.5-lite (Pucho Pro)", category: "Video", puchoTier: "Pucho Pro", provider: "x-ai", openrouterId: "x-ai/grok-imagine-video-1.5-lite" },
+  { name: "x-ai/grok-imagine-video-1.5-lite (Pucho Max)", category: "Video", puchoTier: "Pucho Max", provider: "x-ai", openrouterId: "x-ai/grok-imagine-video-1.5-lite" },
   { name: "Gemini Veo 3.1 preview", category: "Video", provider: "google" },
   { name: "Gemini Veo 3.1 fast preview", category: "Video", provider: "google" },
   { name: "Veo 3.1 Lite", category: "Video", provider: "google" },
   { name: "H3", category: "Video", provider: "other" },
 
   // Code
+  { name: "deepseek/deepseek-v4-flash (Pucho Lite)", category: "Code", puchoTier: "Pucho Lite", provider: "deepseek", openrouterId: "deepseek/deepseek-v4-flash" },
+  { name: "deepseek/deepseek-v4-pro (Pucho Pro)", category: "Code", puchoTier: "Pucho Pro", provider: "deepseek", openrouterId: "deepseek/deepseek-v4-pro" },
+  { name: "z-ai/glm-5 (Pucho Max)", category: "Code", puchoTier: "Pucho Max", provider: "z-ai", openrouterId: "z-ai/glm-5" },
   { name: "Qwen 3 - Coder 480 B", category: "Code", provider: "qwen", openrouterId: "qwen/qwen3-coder" },
   { name: "Kimi K2.5", category: "Code", provider: "moonshotai", openrouterId: "moonshotai/kimi-k2.5" },
   { name: "GLM-5", category: "Code", provider: "z-ai", openrouterId: "z-ai/glm-5" },
@@ -135,9 +137,9 @@ const RAW_WATCHLIST: Array<{
   { name: "Minimax M3", category: "Office", provider: "minimax", openrouterId: "minimax/minimax-m3" },
   { name: "GLM 5.2", category: "Office", provider: "z-ai", openrouterId: "z-ai/glm-5.2" },
   { name: "GLM 4.6 V", category: "Office", provider: "z-ai", openrouterId: "z-ai/glm-4.6v" },
-  { name: "glm-5.1 (Pucho Office)", category: "Office", puchoTier: "Pucho Office", provider: "z-ai", openrouterId: "z-ai/glm-5.1" },
+  { name: "z-ai/glm-5.3 (Pucho Office)", category: "Office", puchoTier: "Pucho Office", provider: "z-ai", openrouterId: "z-ai/glm-5.3" },
   { name: "Claude opus 4.8", category: "Office", provider: "anthropic", openrouterId: "anthropic/claude-opus-4.8" },
-  { name: "GLM 5.1 (Office Tool Calling)", category: "Office", puchoTier: "Pucho Office", provider: "z-ai", openrouterId: "z-ai/glm-5.1" },
+  { name: "GLM 5.1 (Office Tool Calling)", category: "Office", provider: "z-ai", openrouterId: "z-ai/glm-5.1" },
 ];
 
 export const SHEET_WATCHLIST: WatchlistEntry[] = RAW_WATCHLIST.map((item) => ({
