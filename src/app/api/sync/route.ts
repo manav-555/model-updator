@@ -42,12 +42,18 @@ async function handleSync(request: Request) {
       (r) => r.source === "OPENROUTER" || r.source === "OPENROUTER_WATCHER"
     );
 
-    return NextResponse.json({
-      ok: openrouter?.status === "SUCCESS",
-      mode: report.mode,
-      results: report.results,
-      clickup: report.clickup,
-    });
+    const ok = openrouter?.status === "SUCCESS";
+
+    // Return a non-2xx status on failure so cron monitors don't record it as successful
+    return NextResponse.json(
+      {
+        ok,
+        mode: report.mode,
+        results: report.results,
+        clickup: report.clickup,
+      },
+      { status: ok ? 200 : 500 }
+    );
   } catch (err) {
     console.error("[/api/sync] Sync failed:", err);
     return NextResponse.json({ error: "Sync execution failed" }, { status: 500 });

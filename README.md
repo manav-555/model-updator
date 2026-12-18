@@ -1,13 +1,13 @@
-# ModelPulse Terminal (`model-updator`)
+# ModelPulse (`model-updator`)
 
-Real-time AI model market terminal that tracks token/media pricing, detects newly launched models across modalities, records historical price snapshots, and posts automated update summaries directly to ClickUp.
+AI model price tracker that records token/media pricing, detects newly launched models across modalities, keeps daily price snapshots, and posts automated update summaries directly to ClickUp.
 
 ---
 
 ## Features
 
-- **Financial-Terminal Screener UI:** Filter by 9 model categories (`Chat`, `Tool Calling`, `Image`, `Vision/OCR`, `TTS`, `STT`, `Video`, `Code`, `Office`), 4 Pucho tiers (`Pucho Lite`, `Pucho Pro`, `Pucho Max`, `Pucho Office`), 7-day new arrivals, 24h price drops, and instant search.
-- **Historical Charts & Sparklines:** Daily input, output, and cache-read price history powered by `lightweight-charts` across `7d`, `1m`, `3m`, `1y`, and `all` ranges, plus 1-click filtered CSV export.
+- **Dashboard:** Three views in light and dark themes. *Models* has summary cards, 9 category filters, Pucho tier and status filters, search, sorting, side-by-side compare, and CSV export of the filtered list. *Pucho tiers* shows days until shutdown for every assigned model. *Changes* lists input and output price changes by day.
+- **Price history:** Daily input, output, and cached prices across `7d`, `1m`, `3m`, `1y`, and `all` ranges. Prices that look wrong (unconfirmed units, 20x jumps in a day, missing prices) are marked for checking.
 - **Multi-Source Ingestion:**
   - **OpenRouter:** Live `/api/v1/models` JSON feed + `?order=newest` multi-modality catalog + model SSR / `llms.txt` fallback for per-image, per-second, per-minute, and per-character models.
   - **OpenAI Direct:** Parses official `developers.openai.com/api/docs/pricing.md` tables.
@@ -53,7 +53,7 @@ flowchart LR
 | Layer | Technology |
 | :--- | :--- |
 | **Framework** | Next.js 16.5 (App Router, Turbopack, Cache Components), React 19, TypeScript |
-| **Styling & Charts** | Tailwind CSS v4, Lucide Icons, TradingView `lightweight-charts` |
+| **Styling & Charts** | CSS in `globals.css` on a Tailwind CSS v4 base, hand-drawn SVG charts |
 | **Database & ORM** | Neon Serverless PostgreSQL, Prisma 6 |
 | **Ingestion & Parsing** | Fetch + Zod, Cheerio, Playwright (Chromium) |
 | **Automation & Alerts** | GitHub Actions Cron, Vercel Cron (daily fallback), ClickUp API v2 |
@@ -77,12 +77,11 @@ model-updator/
 │   │   ├── api/models/[id]/route.ts# Model historical snapshots & tier/category PATCH
 │   │   ├── api/sync/route.ts       # Protected manual/cron sync endpoint
 │   │   ├── api/export/route.ts     # Filtered CSV export
-│   │   └── page.tsx                # Main terminal page
+│   │   └── page.tsx                # Dashboard page
 │   ├── components/
-│   │   ├── TerminalDashboard.tsx   # Screener table, filters, KPIs, ticker, detail drawer
-│   │   ├── PriceChart.tsx          # Interactive historical price chart
-│   │   └── Sparkline.tsx           # Inline 30-day trend sparkline
+│   │   └── dashboard/              # ModelDashboard.tsx (state) plus one file per view or panel
 │   ├── lib/
+│   │   ├── model-insights.ts      # Price changes, shutdown countdowns, filters, formatting
 │   │   ├── notifications/clickup.ts# Grouped ClickUp task commenter
 │   │   ├── sync/auto-scheduler.ts  # Sync orchestrator & local background scheduler
 │   │   ├── sync/openrouter.ts      # OpenRouter API + newest catalog sync

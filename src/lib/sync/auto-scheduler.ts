@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { prisma, waitForDatabase } from "@/lib/prisma";
 import {
   notifyPendingClickUpEvents,
   type ClickUpNotifyResult,
@@ -44,6 +44,8 @@ export async function runSyncWithNotifications(
 
   const promise = (async (): Promise<FullSyncReport> => {
     try {
+      await waitForDatabase();
+
       const results: SyncResult[] = [];
       const openrouter = await syncOpenRouterModels({ mode });
       const { expirations, ...openrouterSummary } = openrouter;

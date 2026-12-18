@@ -42,7 +42,8 @@ export async function GET(request: Request) {
           orderBy: [{ isNew: "desc" }, { lastUpdatedAt: "desc" }, { name: "asc" }],
           include: {
             snapshots: {
-              orderBy: { recordedAt: "asc" },
+              // Newest 30, put back in date order below
+              orderBy: { recordedAt: "desc" },
               take: 30,
               select: {
                 recordedDate: true,
@@ -103,7 +104,7 @@ export async function GET(request: Request) {
       isNew: m.isNew,
       firstSeenAt: m.firstSeenAt.toISOString(),
       lastUpdatedAt: m.lastUpdatedAt.toISOString(),
-      sparkline: m.snapshots.map((s) => ({
+      sparkline: m.snapshots.toReversed().map((s) => ({
         date: s.recordedDate,
         input: Number(s.inputPrice),
         output: Number(s.outputPrice),
