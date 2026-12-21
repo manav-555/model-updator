@@ -94,6 +94,32 @@ button {
 
 .btn:hover { background: var(--soft); }
 
+/* A price that just changed in the model list: red for a rise, green for a drop */
+.flash-up, .flash-down { border-radius: 6px; animation: price-flash 1.6s ease-out; }
+.flash-up { --flash: var(--up-bg); }
+.flash-down { --flash: var(--down-bg); }
+@keyframes price-flash {
+  from { background: var(--flash); box-shadow: 0 0 0 4px var(--flash); }
+  to { background: transparent; box-shadow: 0 0 0 4px transparent; }
+}
+
+/* Sun and moon sit on top of each other; the one for the next theme turns in as the other turns out */
+.theme-btn { display: inline-flex; align-items: center; gap: 8px; }
+.theme-icons { position: relative; width: 18px; height: 18px; }
+.theme-icons svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.theme-btn[data-current="dark"] .theme-sun,
+.theme-btn[data-current="light"] .theme-moon { opacity: 1; transform: none; }
+
 .btn-main {
   background: var(--blue);
   border-color: var(--blue);
@@ -1011,4 +1037,33 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Login ---------- */
+
+.login { position: fixed; inset: 0; display: grid; place-items: center; background: var(--page); }
+.login-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.login-blur {
+  position: absolute; inset: 0;
+  backdrop-filter: blur(26px);
+  transition: backdrop-filter 0.7s ease, opacity 0.7s ease;
+}
+.login-card {
+  position: relative; width: min(380px, calc(100vw - 32px)); padding: 28px;
+  border-radius: 20px; background: color-mix(in srgb, var(--card) 80%, transparent);
+  border: 1px solid var(--line); box-shadow: 0 20px 60px rgb(0 0 0 / 0.18);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.login-card h1 { margin: 6px 0 18px; font-size: 1.5rem; }
+.login-card form { display: grid; gap: 14px; }
+.login-card label { display: grid; gap: 6px; font-size: 0.85rem; color: var(--sub); }
+.login-card input {
+  padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); font: inherit;
+}
+.login-error { min-height: 1.2em; margin: 0; color: var(--up); font-size: 0.85rem; }
+.login[data-open="true"] .login-blur { backdrop-filter: blur(0.1px); opacity: 0; }
+.login[data-open="true"] .login-card { opacity: 0; transform: scale(0.96); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .login-blur, .login-card { transition: none; }
 }

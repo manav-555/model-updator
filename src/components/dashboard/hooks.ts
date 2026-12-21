@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { utcToday, type ModelRow } from "@/lib/model-insights";
+import { sampleModels } from "@/lib/sample-models";
 
 const REFRESH_MS = 5 * 60 * 1000;
 export const LOAD_ATTEMPTS = 3;
@@ -24,13 +25,17 @@ async function fetchModels(onAttempt: (attempt: number) => void): Promise<Omit<P
 }
 
 /** Loads every model once, then again when the tab regains focus and every five minutes. */
-export function useModels() {
+export function useModels(preview = false) {
   const [payload, setPayload] = useState<Payload | null>(null);
   const [failed, setFailed] = useState(false);
   /** Which try the current request is on, so the loading screen can say the database is waking up */
   const [attempt, setAttempt] = useState(1);
 
   const load = useCallback(async () => {
+    if (preview) {
+      setPayload({ models: sampleModels(), lastSync: { ranAt: new Date().toISOString() }, today: utcToday() });
+      return;
+    }
     try {
       const json = await fetchModels(setAttempt);
       setPayload({ models: json.models, lastSync: json.lastSync, today: utcToday() });
@@ -40,7 +45,7 @@ export function useModels() {
       console.error(err);
       setFailed(true);
     }
-  }, []);
+  }, [preview]);
 
   useEffect(() => {
     const refresh = () => {
