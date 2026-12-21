@@ -253,8 +253,10 @@ function useHistory(
 ): { points: PricePoint[]; loading: boolean; failed: boolean } {
   const [result, setResult] = useState<{ key: string; points: PricePoint[] | null } | null>(null);
   const key = `${model.id}:${range}`;
+  const sample = model.source === "SAMPLE"; // login-background data has no history to fetch
 
   useEffect(() => {
+    if (sample) return;
     let cancelled = false;
     fetch(`/api/models/${model.id}?range=${range}`, { cache: "no-store" })
       .then((res) => {
@@ -279,12 +281,12 @@ function useHistory(
     return () => {
       cancelled = true;
     };
-  }, [model.id, range, key]);
+  }, [model.id, range, key, sample]);
 
   const loaded = result?.key === key ? result : null;
   return {
     points: loaded?.points ?? model.history,
-    loading: loaded === null,
+    loading: loaded === null && !sample,
     failed: loaded !== null && loaded.points === null,
   };
 }

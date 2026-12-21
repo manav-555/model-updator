@@ -38,8 +38,9 @@ const NO_FILTERS: Filters = { query: "", category: "", tier: "", show: "" };
 const DEFAULT_SORT: { key: SortKey; direction: 1 | -1 } = { key: "recent", direction: 1 };
 const MAX_COMPARE = 4;
 
-export function ModelDashboard() {
-  const { payload, failed, attempt, retry, updateModel } = useModels();
+/** preview: sample data, for the blurred login background */
+export function ModelDashboard({ preview = false }: { preview?: boolean }) {
+  const { payload, failed, attempt, retry, updateModel } = useModels(preview);
   const view = useView();
 
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -193,6 +194,13 @@ export function ModelDashboard() {
             </button>
           )}
           <ThemeButton />
+          <button
+            type="button"
+            className="btn"
+            onClick={() => fetch("/api/logout", { method: "POST" }).then(() => (window.location.href = "/login"))}
+          >
+            Log out
+          </button>
         </div>
       </header>
 
