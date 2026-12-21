@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Filters, Model, SortKey } from "@/lib/model-insights";
 import { categoryStyle } from "./categories";
 import { LastChange, Logo, ModelTags, Price } from "./parts";
@@ -109,12 +110,12 @@ export function ModelTable(props: ModelTableProps) {
               </td>
               <td className="num input-cell">
                 <b>
-                  <Price model={m} value={m.latestInput} />
+                  <FlashPrice model={m} value={m.latestInput} />
                 </b>
               </td>
               <td className="num output-cell">
                 <b>
-                  <Price model={m} value={m.latestOutput} />
+                  <FlashPrice model={m} value={m.latestOutput} />
                 </b>
               </td>
               <td className="num trend-cell">
@@ -133,6 +134,22 @@ export function ModelTable(props: ModelTableProps) {
         </button>
       )}
     </div>
+  );
+}
+
+/** Flashes red when the price rises and green when it drops, after a refresh brings a new value. */
+function FlashPrice({ model, value }: { model: Model; value: number | null }) {
+  const [seen, setSeen] = useState(value);
+  const [flash, setFlash] = useState<"up" | "down" | null>(null);
+  if (value !== seen) {
+    setSeen(value);
+    setFlash((value ?? 0) > (seen ?? 0) ? "up" : "down");
+  }
+  // The key restarts the animation when the price changes twice in a row
+  return (
+    <span key={value} className={flash ? `flash-${flash}` : undefined}>
+      <Price model={model} value={value} />
+    </span>
   );
 }
 
