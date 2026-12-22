@@ -131,7 +131,8 @@ export function ModelDetails(props: ModelDetailsProps) {
             There is only one day of prices so far. The chart appears after the next daily check.
           </p>
         ) : (
-          <div className={loading ? "chart-wrap chart-loading" : "chart-wrap"} aria-busy={loading}>
+          // chart-draw starts when the chosen period arrives, so the line draws the new data, not the stale days
+          <div className={loading ? "chart-wrap chart-loading" : "chart-wrap chart-draw"} aria-busy={loading}>
             <PriceHistory key={`${model.slug}-${range}`} model={model} points={points} />
           </div>
         )}
