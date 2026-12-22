@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PUCHO_TIERS } from "@/lib/categorize";
 import {
   deriveModel,
@@ -53,6 +53,7 @@ export function ModelDashboard({ preview = false }: { preview?: boolean }) {
   const [recapWeek, setRecapWeek] = useState<RecapWeek | null>(null);
   const [toast, showToast] = useToast();
 
+  const navRef = useRef<HTMLElement>(null);
   const categoriesRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -87,6 +88,23 @@ export function ModelDashboard({ preview = false }: { preview?: boolean }) {
     scrollTarget.current = null;
     target.current?.scrollIntoView();
   }, [view, filters, selectedSlug]);
+
+  // The pill under the active tab slides because only its position and width change
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const place = () => {
+      const tab = nav.querySelector<HTMLElement>("[aria-current]");
+      if (!tab) return;
+      nav.style.setProperty("--pill-x", `${tab.offsetLeft}px`);
+      nav.style.setProperty("--pill-w", `${tab.offsetWidth}px`);
+      nav.dataset.pill = "";
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [view]);
 
   const closeDetails = useCallback(() => {
     setDetailsOpen(false);
@@ -164,7 +182,7 @@ export function ModelDashboard({ preview = false }: { preview?: boolean }) {
     <>
       <header className="wrap top-bar">
         <span className="brand">ModelPulse</span>
-        <nav className="main-nav" aria-label="Main">
+        <nav ref={navRef} className="main-nav" aria-label="Main">
           {VIEWS.map((v) => (
             <a
               key={v.key}

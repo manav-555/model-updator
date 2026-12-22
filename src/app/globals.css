@@ -224,6 +224,7 @@ button {
 }
 
 .main-nav {
+  position: relative;
   display: flex;
   gap: 4px;
   padding: 4px;
@@ -232,6 +233,7 @@ button {
 }
 
 .main-nav a {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: 40px;
@@ -243,11 +245,32 @@ button {
 
 .main-nav a:hover { color: var(--ink); }
 
-.main-nav a[aria-current] {
+.main-nav a[aria-current] { color: var(--ink); }
+
+/* Until the script has measured the active tab, the tab paints its own background */
+.main-nav:not([data-pill]) a[aria-current] {
   background: var(--card);
-  color: var(--ink);
   box-shadow: 0 1px 3px #14162b26;
 }
+
+/* The pill slides between tabs; --pill-x and --pill-w are set from the active tab */
+.main-nav[data-pill]::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: var(--pill-w);
+  transform: translateX(var(--pill-x));
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 1px 3px #14162b26;
+  transition: transform 0.3s cubic-bezier(0.34, 1.2, 0.64, 1), width 0.3s ease;
+}
+
+/* A view is a new element when you switch tabs, so it fades in as it mounts */
+main.wrap { animation: view-in 0.25s ease-out; }
+@keyframes view-in { from { opacity: 0; } }
 
 .top-end {
   display: flex;
@@ -557,6 +580,12 @@ button {
 
 .price-chart { width: 100%; overflow: visible; touch-action: pan-y; }
 .price-chart text { fill: var(--sub); font-size: 13px; font-weight: 600; }
+.chart-draw .chart-line {
+  clip-path: inset(-20px);
+  animation: hero-draw 0.9s cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+.chart-cursor { transition: transform 0.12s ease-out; }
+.chart-dot { transform-box: fill-box; transform-origin: center; animation: hero-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
 .chart-reading { min-height: 20px; margin-top: 4px; color: var(--sub); font-size: 13px; }
 
 .change-list li {
@@ -794,9 +823,18 @@ button {
   border-radius: 24px;
   background: light-dark(var(--night), #262a4a);
   color: #fff;
+  animation: banner-in 0.45s cubic-bezier(0.34, 1.2, 0.64, 1) backwards;
 }
 
-.recap-banner-art { display: flex; flex: none; gap: 6px; }
+/* The bars tilt side to side once, just after the banner has landed */
+.recap-banner-art { display: flex; flex: none; gap: 6px; transform-origin: bottom center; animation: banner-wiggle 0.7s ease-in-out 0.5s; }
+@keyframes banner-in { from { opacity: 0; transform: translateY(-24px); } }
+@keyframes banner-wiggle {
+  20% { transform: rotate(-12deg); }
+  45% { transform: rotate(10deg); }
+  70% { transform: rotate(-6deg); }
+  90% { transform: rotate(3deg); }
+}
 .recap-banner-art span { width: 26px; height: 50px; border-radius: 9px; }
 .recap-banner-text { flex: 1; min-width: 0; }
 .recap-banner h2 { font-size: 23px; font-weight: 800; letter-spacing: -0.01em; }

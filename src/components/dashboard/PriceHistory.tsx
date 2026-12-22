@@ -79,6 +79,7 @@ export function PriceHistory({ model, points }: { model: Model; points: PricePoi
             {shown.some((s) => s.key === "output") && (
               <path
                 d={`M0 ${BASE}L${line("output")}L${plotWidth} ${BASE}z`}
+                className="chart-line"
                 fill={fill}
                 opacity=".28"
               />
@@ -86,6 +87,7 @@ export function PriceHistory({ model, points }: { model: Model; points: PricePoi
             {shown.map((s) => (
               <path
                 key={s.key}
+                className="chart-line"
                 d={`M${line(s.key)}`}
                 fill="none"
                 stroke={stroke[s.key]}
@@ -95,7 +97,15 @@ export function PriceHistory({ model, points }: { model: Model; points: PricePoi
               />
             ))}
             {current && (
-              <line x1={x(current)} x2={x(current)} y1="0" y2={BASE} stroke="var(--sub)" />
+              // The wrapper moves with a CSS transition, so the line glides between days
+              <g className="chart-cursor" style={{ transform: `translateX(${x(current)}px)` }}>
+                <line y1="0" y2={BASE} stroke="var(--sub)" />
+                {shown.map((s) => (
+                  <g key={s.key} className="chart-cursor" style={{ transform: `translateY(${y(current[s.key])}px)` }}>
+                    <circle className="chart-dot" r="5" fill={stroke[s.key]} stroke="var(--card)" strokeWidth="2" />
+                  </g>
+                ))}
+              </g>
             )}
             {labels.map((l) => (
               <text key={l.key} x={plotWidth + 9} y={l.y + 5}>
