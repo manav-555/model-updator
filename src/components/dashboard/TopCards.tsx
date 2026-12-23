@@ -207,7 +207,8 @@ function HeroChart({ model, side }: { model: Model; side: Side }) {
   const points = model.history;
   const max = Math.max(...points.map((p) => p[side])) || 1;
   const x = (i: number) => 22 + (i / Math.max(1, points.length - 1)) * (width - 104);
-  const y = (value: number) => CHART_HEIGHT - 14 - (value / max) * (CHART_HEIGHT - 52);
+  // Bottom 40px stays clear so the line never runs through the date labels
+  const y = (value: number) => CHART_HEIGHT - 40 - (value / max) * (CHART_HEIGHT - 78);
   const line = points.map((p, i) => `${x(i)} ${y(p[side])}`).join("L");
   const last = points[points.length - 1];
   const endX = x(points.length - 1);
