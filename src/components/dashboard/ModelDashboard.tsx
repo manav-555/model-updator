@@ -21,6 +21,7 @@ import { ModelDetails } from "./ModelDetails";
 import { ModelTable, PAGE_SIZE } from "./ModelTable";
 import { RecapBanner, RecapDialog } from "./RecapDialog";
 import { colorVar, Icon } from "./parts";
+import { SnowButton } from "./SnowButton";
 import { LogoutButton } from "./LogoutButton";
 import { ThemeButton } from "./ThemeButton";
 import { TiersView } from "./TiersView";
@@ -212,6 +213,7 @@ export function ModelDashboard({ preview = false }: { preview?: boolean }) {
               Weekly recap
             </button>
           )}
+          <SnowButton />
           <ThemeButton />
           <LogoutButton onError={showToast} />
         </div>
