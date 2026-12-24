@@ -94,6 +94,50 @@ button {
 
 .btn:hover { background: var(--soft); }
 
+/* ---------- Winter snow, switched by SnowButton ---------- */
+.snow-btn { display: grid; place-items: center; width: 44px; padding: 0; }
+.snow-btn svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.snow-btn[aria-pressed="true"] { color: var(--link); }
+
+.snow { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.snow i { position: absolute; top: -10px; border-radius: 50%; background: light-dark(#8fb4f5, #fff); opacity: 0.8; animation: snow-fall linear infinite; }
+@keyframes snow-fall {
+  50% { transform: translate(24px, 52vh); }
+  to { transform: translate(-8px, 104vh); }
+}
+/* Without motion the flakes would hang in a row at the top */
+@media (prefers-reduced-motion: reduce) {
+  .snow { display: none; }
+  [data-snow] .card-hero::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; border-radius: 24px 24px 0 0; background: #fff; }
+}
+
+/* Snow on the recap banner. The price card's is drawn by snow-ledge.ts, or stands still with reduced motion */
+[data-snow] :is(.card-hero, .recap-banner) { position: relative; }
+.snow-ledge { position: fixed; inset: 0; z-index: 4; width: 100vw; height: 100dvh; pointer-events: none; filter: drop-shadow(0 1px 2px rgb(40 70 170 / 0.45)); }
+[data-snow-cursor="grab"], [data-snow-cursor="grab"] * { cursor: grab !important; }
+[data-snow-cursor="grabbing"], [data-snow-cursor="grabbing"] * { cursor: grabbing !important; user-select: none; }
+[data-snow] .recap-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 24px;
+  border-radius: 24px 24px 0 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='18'%3E%3Cpath fill='white' d='M0 0H160V7C146 7 142 16 128 16S112 6 94 6 76 12 60 12 44 5 28 5 12 7 0 7Z'/%3E%3C/svg%3E") repeat-x;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-snow] .card-hero::after {
+    content: "";
+    position: absolute;
+    top: 16px;
+    right: 22px;
+    width: 54px;
+    height: 72px;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 80'%3E%3Cg fill='white'%3E%3Ccircle cx='30' cy='58' r='20'/%3E%3Ccircle cx='30' cy='29' r='14'/%3E%3C/g%3E%3Cpath fill='%2314162B' d='M20 16V4h20v12h5v4H15v-4z'/%3E%3Cg fill='%2314162B'%3E%3Ccircle cx='25' cy='27' r='2'/%3E%3Ccircle cx='35' cy='27' r='2'/%3E%3Ccircle cx='30' cy='56' r='2'/%3E%3Ccircle cx='30' cy='65' r='2'/%3E%3C/g%3E%3Cpath fill='%23FF7468' d='M30 31l13 3-13 3zM17 40q13 7 26 0v7q-13 7-26 0zM36 45h7v14h-7z'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+
 /* A price that just changed in the model list: red for a rise, green for a drop */
 .flash-up, .flash-down { border-radius: 6px; animation: price-flash 1.6s ease-out; }
 .flash-up { --flash: var(--up-bg); }
@@ -104,7 +148,24 @@ button {
 }
 
 /* Sun and moon sit on top of each other; the one for the next theme turns in as the other turns out */
-.theme-btn { display: inline-flex; align-items: center; gap: 8px; }
+.theme-btn, .logout-btn { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Log out: the arrow nudges out on hover, a ring spins while the request runs, a failure shakes */
+.logout-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.logout-arrow { transition: transform 0.2s ease-out; }
+.logout-btn:hover .logout-arrow { transform: translateX(3px); }
+.logout-btn { transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s; }
+.logout-btn:active:not(:disabled) { transform: scale(0.94); }
+.logout-btn:disabled { cursor: progress; }
+/* Set by the Log out button just before it leaves for the login page */
+html[data-leaving] body { opacity: 0; transition: opacity 0.25s ease-in; }
+.logout-spin { animation: logout-spin 0.7s linear infinite; }
+.logout-btn[data-state="failed"] { animation: logout-shake 0.4s; }
+@keyframes logout-spin { to { transform: rotate(360deg); } }
+@keyframes logout-shake {
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
 .theme-icons { position: relative; width: 18px; height: 18px; }
 .theme-icons svg {
   position: absolute;
@@ -1040,6 +1101,13 @@ main.wrap { animation: view-in 0.25s ease-out; }
   .top-end { gap: 10px; }
   .sync-label { display: none; }
   .sync-time { font-size: 13px; }
+  /* Time on its own line, buttons in one row, theme as an icon (its label stays for screen readers) */
+  .top-end { flex-wrap: wrap; justify-content: flex-end; width: 100%; }
+  .top-end .sync-time { width: 100%; }
+  .top-end .btn { white-space: nowrap; }
+  .theme-btn { justify-content: center; gap: 0; width: 44px; padding: 0; font-size: 0; }
+  /* Room for the snowman above the price card, clear of the recap's buttons */
+  [data-snow] .card-hero { margin-top: 30px; }
 
   .cards { grid-auto-rows: auto; }
   .card { grid-column: 1 / -1; min-height: 160px; }
