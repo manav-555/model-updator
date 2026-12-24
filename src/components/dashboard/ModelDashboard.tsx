@@ -21,6 +21,7 @@ import { ModelDetails } from "./ModelDetails";
 import { ModelTable, PAGE_SIZE } from "./ModelTable";
 import { RecapBanner, RecapDialog } from "./RecapDialog";
 import { colorVar, Icon } from "./parts";
+import { LogoutButton } from "./LogoutButton";
 import { ThemeButton } from "./ThemeButton";
 import { TiersView } from "./TiersView";
 import { TopCards } from "./TopCards";
@@ -212,13 +213,7 @@ export function ModelDashboard({ preview = false }: { preview?: boolean }) {
             </button>
           )}
           <ThemeButton />
-          <button
-            type="button"
-            className="btn"
-            onClick={() => fetch("/api/logout", { method: "POST" }).then(() => (window.location.href = "/login"))}
-          >
-            Log out
-          </button>
+          <LogoutButton onError={showToast} />
         </div>
       </header>
 
